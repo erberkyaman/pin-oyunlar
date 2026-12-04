@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pin Piksel Eşleştir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0C1830;
+    --navy:#122542;
+    --navy-2:#1C3560;
+    --mist:#EAF4F6;
+    --sun:#FFC845;
+    --ok:#3DDC84;
+    --bad:#FF5A6A;
+    --text:#EAF4F6;
+    --muted:#9FB3C8;
+    --px:4px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    background:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0/16px 16px,
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0/16px 16px,
+      var(--night);
+    color:var(--text);
+    font-family:"Pixelify Sans",system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{
+    max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;
+    padding:24px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .screen{display:none;flex:1;flex-direction:column}
+  .screen.active{display:flex}
+
+  /* Piksel çerçeve: köşeleri kırık kutu */
+  .px{
+    background:var(--navy);
+    box-shadow:
+      0 calc(var(--px) * -1) 0 0 var(--bc,#EAF4F6),
+      0 var(--px) 0 0 var(--bc,#EAF4F6),
+      calc(var(--px) * -1) 0 0 0 var(--bc,#EAF4F6),
+      var(--px) 0 0 0 var(--bc,#EAF4F6);
+  }
+
+  .tag{
+    align-self:center;font-size:14px;letter-spacing:.2em;color:var(--sun);
+    padding:6px 12px;--bc:var(--sun);margin-bottom:18px;
+  }
+  h1{
+    font-size:40px;line-height:1;text-align:center;color:var(--sun);font-weight:700;
+    text-shadow:4px 4px 0 #E2513C, 8px 8px 0 rgba(0,0,0,.35);
+  }
+  .lead{margin:16px auto 0;text-align:center;font-size:17px;line-height:1.45;color:var(--muted);max-width:30ch}
+
+  .stage{
+    display:flex;justify-content:center;align-items:flex-end;gap:18px;
+    margin:30px 0 26px;padding:18px 0 0;position:relative;
+  }
+  .stage::after{
+    content:"";position:absolute;left:8%;right:8%;bottom:-6px;height:8px;
+    background:repeating-linear-gradient(90deg,var(--navy-2) 0 8px,transparent 8px 12px);
+  }
+  .stage .sprite{width:64px;height:124px;animation:hop 1.2s steps(2) infinite}
+  .stage .sprite:nth-child(2){animation-delay:.4s}
+  .stage .sprite:nth-child(3){animation-delay:.8s}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+  .rules{list-style:none;display:grid;gap:14px;margin:0 4px 30px}
+  .rules li{display:flex;gap:12px;align-items:center;font-size:16px;line-height:1.35}
+  .rules b{flex:none;color:var(--night);background:var(--sun);width:28px;height:28px;display:grid;place-items:center;font-size:16px}
+
+  .btn{
+    appearance:none;border:0;cursor:pointer;width:100%;display:block;text-align:center;text-decoration:none;
+    font:700 22px/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;
+    color:var(--night);background:var(--sun);padding:18px 16px;
+    box-shadow:
+      0 -4px 0 0 var(--sun), 0 4px 0 0 var(--sun), -4px 0 0 0 var(--sun), 4px 0 0 0 var(--sun),
+      0 12px 0 0 #B8862A;
+    margin:4px;width:calc(100% - 8px);
+  }
+  .btn:active{transform:translateY(6px);box-shadow:0 -4px 0 0 var(--sun),0 4px 0 0 var(--sun),-4px 0 0 0 var(--sun),4px 0 0 0 var(--sun),0 6px 0 0 #B8862A}
+  .btn.alt{background:var(--mist);box-shadow:0 -4px 0 0 var(--mist),0 4px 0 0 var(--mist),-4px 0 0 0 var(--mist),4px 0 0 0 var(--mist),0 12px 0 0 #8FA6B5}
+  .btn:focus-visible,.card:focus-visible{outline:4px dashed var(--sun);outline-offset:6px}
+  .push{margin-top:auto}
+  .blink{animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  /* Oyun */
+  .hud{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:4px 4px 22px}
+  .hud div{padding:10px 12px;text-align:center;font-size:14px;letter-spacing:.12em;color:var(--muted);--bc:var(--navy-2)}
+  .hud strong{display:block;font-size:28px;color:var(--sun);letter-spacing:0;margin-top:2px}
+  .grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:14px;padding:4px}
+  .card{appearance:none;border:0;background:none;padding:0;cursor:pointer;aspect-ratio:9/16;perspective:700px;font:inherit;color:inherit}
+  .card .inner{
+    position:relative;display:block;width:100%;height:100%;
+    transform-style:preserve-3d;transition:transform .36s steps(5);
+  }
+  .card.open .inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  }
+  .back{
+    background:
+      linear-gradient(45deg, rgba(255,255,255,.05) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.05) 75%) 0 0/12px 12px,
+      linear-gradient(45deg, rgba(255,255,255,.05) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.05) 75%) 6px 6px/12px 12px,
+      var(--navy-2);
+    box-shadow:0 -4px 0 0 var(--mist),0 4px 0 0 var(--mist),-4px 0 0 0 var(--mist),4px 0 0 0 var(--mist),inset 0 0 0 4px var(--navy);
+  }
+  .back .logo{width:86%;height:auto;display:block}
+  .front{
+    transform:rotateY(180deg);background:var(--mist);gap:4px;padding:8px 2px;
+    box-shadow:0 -4px 0 0 var(--mist),0 4px 0 0 var(--mist),-4px 0 0 0 var(--mist),4px 0 0 0 var(--mist);
+  }
+  .front .sprite{width:78%;height:72%}
+  .front small{font-size:12px;line-height:1.05;text-align:center;color:var(--navy);font-weight:700}
+  .card.matched .front{
+    background:#E3FBEC;
+    box-shadow:0 -4px 0 0 var(--ok),0 4px 0 0 var(--ok),-4px 0 0 0 var(--ok),4px 0 0 0 var(--ok);
+  }
+  .card.miss .front{
+    box-shadow:0 -4px 0 0 var(--bad),0 4px 0 0 var(--bad),-4px 0 0 0 var(--bad),4px 0 0 0 var(--bad);
+  }
+  .hint{text-align:center;font-size:17px;color:var(--muted);margin-top:22px;min-height:24px}
+  .sprite{display:block;image-rendering:pixelated}
+
+  /* Kazandın */
+  .win{text-align:center}
+  .win h1{font-size:44px;margin-top:10px}
+  .trophy{display:flex;justify-content:center;gap:14px;align-items:flex-end;margin:26px 0 8px}
+  .trophy .sprite{width:52px;height:100px;animation:hop 0.8s steps(2) infinite}
+  .trophy .sprite:nth-child(2){animation-delay:.27s}
+  .trophy .sprite:nth-child(3){animation-delay:.54s}
+  .coupon{margin:24px 4px 30px;padding:18px 16px 20px;--bc:var(--sun)}
+  .coupon p{font-size:15px;letter-spacing:.12em;color:var(--muted)}
+  .coupon .amount{font-size:34px;color:var(--sun);margin:6px 0 16px;letter-spacing:.02em}
+  .code{display:flex;gap:10px}
+  .code output{
+    flex:1;display:grid;place-items:center;background:var(--night);color:var(--text);
+    font-size:24px;letter-spacing:.14em;padding:12px 6px;user-select:all;
+  }
+  .code button{
+    appearance:none;border:0;cursor:pointer;background:var(--mist);color:var(--navy);
+    font:700 16px/1 "Pixelify Sans",system-ui,sans-serif;padding:0 14px;min-width:104px;
+  }
+  .code button.done{background:var(--ok)}
+  .actions{display:grid;gap:22px}
+  .fineprint{margin-top:22px;font-size:13px;color:var(--muted);line-height:1.5}
+
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10}
+  .confetti i{position:absolute;top:-12px;width:8px;height:8px;animation:fall steps(18) forwards}
+  @keyframes fall{to{transform:translateY(110vh)}}
+
+  @media (max-width:360px){h1{font-size:34px}.grid{gap:12px}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <!-- 1. Giriş -->
+  <section class="screen active" id="intro" aria-labelledby="introTitle">
+    <span class="tag px">HAFIZA OYUNU</span>
+    <h1 id="introTitle">EŞLEŞTİR,<br>İNDİRİMİ KAP!</h1>
+    <p class="lead">Kartları çevir, aynı Pin ürünlerini bul. Hepsini eşleştir, indirim kodunu kap.</p>
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <ol class="rules">
+      <li><b>1</b>İki kart çevir, eşini bul.</li>
+      <li><b>2</b>Aynıysa açık kalır, değilse geri döner.</li>
+      <li><b>3</b>Tüm çiftleri bul, indirimi kazan.</li>
+    </ol>
+    <button class="btn push" id="startBtn" type="button">▶ OYUNA BAŞLA</button>
+  </section>
+
+  <!-- 2. Oyun -->
+  <section class="screen" id="game" aria-label="Oyun">
+    <div class="hud" role="status" aria-live="polite">
+      <div class="px">HAMLE<strong id="moves">0</strong></div>
+      <div class="px">EŞLEŞME<strong id="found">0/4</strong></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="hint" id="hint" aria-live="polite"><span class="blink">▶</span> Bir karta dokun</p>
+  </section>
+
+  <!-- 3. Kazandın -->
+  <section class="screen win" id="win" aria-labelledby="winTitle">
+    <div class="trophy" id="trophy" aria-hidden="true"></div>
+    <h1 id="winTitle">TEBRİKLER!</h1>
+    <p class="lead" id="winText">Tüm çiftleri buldun.</p>
+    <div class="coupon px">
+      <p>KAZANDIĞIN İNDİRİM</p>
+      <p class="amount" id="amount">%10 İNDİRİM</p>
+      <div class="code">
+        <output id="code" aria-label="İndirim kodu">PINOYUN10</output>
+        <button id="copyBtn" type="button">KOPYALA</button>
+      </div>
+    </div>
+    <div class="actions push">
+      <a class="btn" id="shopBtn" href="#">ALIŞVERİŞE BAŞLA</a>
+      <button class="btn alt" id="againBtn" type="button">TEKRAR OYNA</button>
+    </div>
+    <p class="fineprint">Kodu sepette kullanabilirsin. Kampanya koşulları için sitemizi ziyaret et.</p>
+  </section>
+</main>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+/* ======================================================
+   AYARLAR — kampanyaya göre buradan değiştirin
+   ====================================================== */
+const CONFIG = {
+  pairs: 4,                        // 3 => 6 kart, 4 => 8 kart
+  discountCode: "PINOYUN10",       // Geçici kod: kampanya kodu ile değiştirin
+  discountLabel: "%10 İNDİRİM",
+  shopUrl: "#",                    // Sitenizin ürün/kampanya sayfası
+  // type: "can" (kutu), "pet" (1 L pet şişe), "glass" (cam şişe)
+  // liq = içecek rengi, lab = etiket/kutu zemini, brand = logo şeridi, acc/acc2 = meyve ve yaprak
+  products: [
+    { id:"hibiscus",     name:"Hibiscus Tea",       type:"glass", liq:"#D7263D", lab:"#F7EEF0", brand:"#FFFFFF", acc:"#D6336C", acc2:"#8E1B3F" },
+    { id:"coollime",     name:"Cool Lime",          type:"glass", liq:"#E3E7AE", lab:"#F7F7F0", brand:"#FFFFFF", acc:"#7CC242", acc2:"#3E8E2F" },
+    { id:"beyazseftali", name:"Beyaz Şeftali",      type:"can",   liq:"#ECE9E9", lab:"#ECE9E9", brand:"#E8877A", acc:"#F28A6B", acc2:"#6AA84F" },
+    { id:"orangemango",  name:"Orange Mango",       type:"pet",   liq:"#F7941D", lab:"#F6F2EC", brand:"#F7941D", acc:"#FF8A1F", acc2:"#FFC233" },
+    { id:"reyhan",       name:"Reyhan",             type:"pet",   liq:"#F06A6E", lab:"#F7F1F1", brand:"#F06A6E", acc:"#7B2D6B", acc2:"#4E1D45" },
+    { id:"stvanilla",    name:"Strawberry Vanilla", type:"pet",   liq:"#EFE9B0", lab:"#FBF8F2", brand:"#3A3A3A", acc:"#E53935", acc2:"#4CAF50" },
+    { id:"blueberry",    name:"Blueberry Açai",     type:"pet",   liq:"#7A1F2B", lab:"#F7F4F4", brand:"#7A1F2B", acc:"#3F51B5", acc2:"#4CAF50" },
+    { id:"sogukcay",     name:"Soğuk Çay Şeftali",  type:"pet",   liq:"#7B3A2E", lab:"#BFE0F0", brand:"#FFFFFF", acc:"#F6A04D", acc2:"#E2513C" }
+  ]
+};
+
+/* ======================================================
+   PİKSEL ÇİZİM — şekil profilleri (her satır: [yarım genişlik, dolgu])
+   ====================================================== */
+const W = 16, H = 31, OUTLINE = "#122542";
+const SHAPES = {
+  pet: [
+    [2,"cap"],[2,"cap"],[2,"cap"],[3,"ring"],
+    [2,"clear"],[2,"clear"],[3,"clear"],[4,"clear"],[5,"clear"],[6,"clear"],
+    [6,"liq"],[6,"liq"],
+    [6,"lab"],[6,"brand"],[6,"lab"],[6,"leaf"],[6,"fruit2"],[6,"fruit4"],[6,"fruit2"],[6,"lab"],
+    [6,"liq"],[6,"liq"],[6,"liq"],[6,"liq"],[5,"liq"],[6,"liq"],[6,"liq"],[6,"liq"],[5,"liq"],[4,"liq"]
+  ],
+  glass: [
+    [4,"cap"],[4,"cap"],[4,"ring"],[4,"clear"],[5,"liq"],[6,"liq"],
+    [6,"liq"],[6,"brandL"],[6,"brandL"],[6,"liq"],
+    [6,"lab"],[6,"leaf"],[6,"fruit2"],[6,"fruit4"],[6,"fruit4"],[6,"fruit2"],[6,"lab"],[6,"lab"],[5,"lab"]
+  ],
+  can: [
+    [4,"metal"],[5,"metal"],[5,"lab"],[5,"brand"],[5,"brand"],[5,"lab"],
+    [5,"leaf"],[5,"fruit2"],[5,"fruit4"],[5,"fruit4"],[5,"fruit2"],[5,"lab"],
+    [5,"name"],[5,"name"],[5,"lab"],[5,"lab"],[5,"lab"],[5,"metal"],[4,"metal"]
+  ]
+};
+
+function hexMix(hex, target, t){
+  const n = parseInt(hex.slice(1), 16), m = parseInt(target.slice(1), 16);
+  const c = s => ((n >> s) & 255) + ((((m >> s) & 255) - ((n >> s) & 255)) * t);
+  return "#" + [16,8,0].map(s => Math.round(c(s)).toString(16).padStart(2,"0")).join("");
+}
+const lighten = (h, t) => hexMix(h, "#FFFFFF", t);
+const darken  = (h, t) => hexMix(h, "#000000", t);
+
+function fillColor(kind, dx, p){
+  switch(kind){
+    case "cap":    return "#23262E";
+    case "ring":   return "#3A3F4B";
+    case "clear":  return "#D6EBF2";
+    case "metal":  return "#C9D2DA";
+    case "liq":    return p.liq;
+    case "lab":    return p.lab;
+    case "brand":  return dx >= -2 && dx <= 1 ? p.brand : p.lab;
+    case "brandL": return dx >= -2 && dx <= 1 ? p.brand : p.liq;
+    case "name":   return dx >= -3 && dx <= 2 ? p.brand : p.lab;
+    case "leaf":   return dx === 0 ? p.acc2 : p.lab;
+    case "fruit2": return dx >= -1 && dx <= 0 ? p.acc : p.lab;
+    case "fruit4": return dx === -2 ? lighten(p.acc, .35) : (dx >= -1 && dx <= 1 ? p.acc : p.lab);
+  }
+}
+
+function spriteSvg(p){
+  const rows = SHAPES[p.type] || SHAPES.pet;
+  const top = H - rows.length;
+  const grid = Array.from({length:H}, () => Array(W).fill(null));
+  rows.forEach(([hw, kind], r) => {
+    for(let x = 8 - hw; x < 8 + hw; x++) grid[top + r][x] = fillColor(kind, x - 8, p);
+  });
+  const filled = (x, y) => y >= 0 && y < H && x >= 0 && x < W && grid[y][x] !== null;
+  let out = "";
+  for(let y = 0; y < H; y++){
+    const xs = grid[y].map((c, x) => c ? x : -1).filter(x => x >= 0);
+    if(!xs.length) continue;
+    const left = xs[0], right = xs[xs.length - 1];
+    for(const x of xs){
+      let c = grid[y][x];
+      const edge = !filled(x-1,y) || !filled(x+1,y) || !filled(x,y-1) || !filled(x,y+1);
+      if(edge) c = OUTLINE;
+      else if(x === left + 1) c = lighten(c, .45);
+      else if(x === right - 1) c = darken(c, .18);
+      out += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`;
+    }
+  }
+  return `<svg class="sprite" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
+
+/* ======================================================
+   PİKSEL LOGO — "PIN" orijinal logodan 40 piksele indirildi,
+   "DRINKS" okunaklı olsun diye elle çizilmiş 5 piksel yüksekliğinde harflerle yazıldı
+   ====================================================== */
+const LOGO_PIN = [
+  "##############...####..####.........####",
+  "###############..####..#####........####",
+  "###############...###..#######......####",
+  "####.......####..####..########.....####",
+  "####.......####..####..##########...####",
+  "####.......####..####..####.######..####",
+  "###############..####..####..######.####",
+  "###############..####..####...##########",
+  "##############...####..####.....########",
+  "####.............####..####......#######",
+  "####.............####..####.......######",
+  "####.............####..####.........####"
+];
+const PX_FONT = {
+  D:["110","101","101","101","110"],
+  R:["110","101","110","101","101"],
+  I:["1","1","1","1","1"],
+  N:["1001","1101","1011","1001","1001"],
+  K:["101","101","110","101","101"],
+  S:["011","100","010","001","110"]
+};
+function logoSvg(color = "#FFFFFF"){
+  const W = 40, word = "DRINKS", gap = 3, top = LOGO_PIN.length + 2;
+  const px = (x, y) => `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
+  let rects = "";
+  LOGO_PIN.forEach((row, y) => [...row].forEach((c, x) => { if(c === "#") rects += px(x, y); }));
+  const width = [...word].reduce((s, ch) => s + PX_FONT[ch][0].length, 0) + gap * (word.length - 1);
+  let x0 = Math.floor((W - width) / 2);
+  for(const ch of word){
+    PX_FONT[ch].forEach((row, y) => [...row].forEach((c, x) => { if(c === "1") rects += px(x0 + x, top + y); }));
+    x0 += PX_FONT[ch][0].length + gap;
+  }
+  return `<svg class="logo" viewBox="0 0 ${W} ${top + 5}" fill="${color}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+const LOGO_SVG = logoSvg();
+
+/* ---------- Yardımcılar ---------- */
+const $ = id => document.getElementById(id);
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  window.scrollTo(0,0);
+}
+/* Her oyunda kutu, PET ve cam şişeden en az birer tane olsun */
+function pickProducts(n){
+  const pool = shuffle(CONFIG.products), picked = [];
+  ["can","pet","glass"].forEach(t => {
+    const p = pool.find(x => x.type === t && !picked.includes(x));
+    if(p && picked.length < n) picked.push(p);
+  });
+  pool.forEach(p => { if(picked.length < n && !picked.includes(p)) picked.push(p); });
+  return picked;
+}
+const oneOfEach = () => ["can","pet","glass"].map(t => shuffle(CONFIG.products).find(p => p.type === t)).filter(Boolean);
+
+/* ---------- Oyun ---------- */
+let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs;
+
+function startGame(){
+  pairs = Math.min(CONFIG.pairs, CONFIG.products.length);
+  const deck = shuffle(pickProducts(pairs).flatMap(p => [p, p]));
+  first = null; lock = false; moves = 0; found = 0;
+  updateHud();
+  $("hint").innerHTML = '<span class="blink">▶</span> Bir karta dokun';
+
+  const grid = $("grid");
+  grid.style.setProperty("--cols", pairs * 2 === 6 ? 3 : 4);
+  grid.innerHTML = "";
+  deck.forEach((p, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "card";
+    btn.dataset.id = p.id;
+    btn.setAttribute("aria-label", `Kart ${i + 1}, kapalı`);
+    btn.innerHTML = `
+      <span class="inner">
+        <span class="face back">${LOGO_SVG}</span>
+        <span class="face front">${spriteSvg(p)}<small>${p.name}</small></span>
+      </span>`;
+    btn.addEventListener("click", () => flip(btn, p, i));
+    grid.appendChild(btn);
+  });
+  show("game");
+}
+
+function updateHud(){
+  $("moves").textContent = moves;
+  $("found").textContent = `${found}/${pairs}`;
+}
+
+function flip(card, p, i){
+  if(lock || card.classList.contains("open")) return;
+  card.classList.add("open");
+  card.setAttribute("aria-label", `Kart ${i + 1}, ${p.name}`);
+
+  if(!first){ first = card; return; }
+
+  moves++;
+  const a = first, b = card;
+  first = null;
+
+  if(a.dataset.id === b.dataset.id){
+    found++;
+    [a, b].forEach(c => { c.classList.add("matched"); c.disabled = true; });
+    $("hint").textContent = found === pairs ? "HEPSİNİ BULDUN!" : `+1 ${p.name.toUpperCase()}`;
+    updateHud();
+    if(found === pairs) setTimeout(winGame, 700);
+  } else {
+    lock = true;
+    $("hint").textContent = "OLMADI, TEKRAR DENE";
+    updateHud();
+    setTimeout(() => { a.classList.add("miss"); b.classList.add("miss"); }, 380);
+    setTimeout(() => {
+      [a, b].forEach(c => {
+        c.classList.remove("open", "miss");
+        c.setAttribute("aria-label", c.getAttribute("aria-label").replace(/, .*$/, ", kapalı"));
+      });
+      lock = false;
+    }, 1000);
+  }
+}
+
+function winGame(){
+  $("winText").textContent = `Tüm çiftleri ${moves} hamlede buldun. İndirim kodun hazır!`;
+  $("code").textContent = CONFIG.discountCode;
+  $("amount").textContent = CONFIG.discountLabel;
+  $("shopBtn").href = CONFIG.shopUrl;
+  $("trophy").innerHTML = oneOfEach().map(spriteSvg).join("");
+  const copy = $("copyBtn");
+  copy.textContent = "KOPYALA"; copy.classList.remove("done");
+  show("win");
+  confetti();
+}
+
+async function copyCode(){
+  const code = CONFIG.discountCode, btn = $("copyBtn");
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch(e) {
+    const t = document.createElement("textarea");
+    t.value = code; t.setAttribute("readonly",""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch(_) {}
+    t.remove();
+  }
+  btn.textContent = "KOPYALANDI"; btn.classList.add("done");
+}
+
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = $("confetti"), colors = ["#FFC845","#3DDC84","#FF5A6A","#EAF4F6","#8FD3E8"];
+  box.innerHTML = "";
+  for(let i = 0; i < 50; i++){
+    const el = document.createElement("i");
+    el.style.left = Math.round(Math.random() * 100) + "vw";
+    el.style.background = colors[i % colors.length];
+    el.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+    el.style.animationDelay = Math.random() * .6 + "s";
+    box.appendChild(el);
+  }
+  setTimeout(() => box.innerHTML = "", 4200);
+}
+
+/* ---------- Başlat ---------- */
+$("stage").innerHTML = oneOfEach().map(spriteSvg).join("");
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("copyBtn").addEventListener("click", copyCode);
+</script>
+</body>
+</html>

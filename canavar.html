@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pin Canavarı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0C1830;
+    --navy:#122542;
+    --navy-2:#1C3560;
+    --mist:#EAF4F6;
+    --sun:#FFC845;
+    --mint:#4FD1C5;
+    --ok:#3DDC84;
+    --bad:#FF5A6A;
+    --text:#EAF4F6;
+    --muted:#9FB3C8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    background:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0/16px 16px,
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0/16px 16px,
+      var(--night);
+    color:var(--text);
+    font-family:"Pixelify Sans",system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none;
+  }
+  .app{
+    max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;
+    padding:20px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .screen{display:none;flex:1;flex-direction:column}
+  .screen.active{display:flex}
+
+  .px{
+    background:var(--navy);
+    box-shadow:0 -4px 0 0 var(--bc,#EAF4F6),0 4px 0 0 var(--bc,#EAF4F6),-4px 0 0 0 var(--bc,#EAF4F6),4px 0 0 0 var(--bc,#EAF4F6);
+  }
+  .tag{align-self:center;font-size:14px;letter-spacing:.2em;color:var(--sun);padding:6px 12px;--bc:var(--sun);margin:4px 0 18px}
+  h1{
+    font-size:42px;line-height:1;text-align:center;color:var(--sun);font-weight:700;
+    text-shadow:4px 4px 0 #E2513C, 8px 8px 0 rgba(0,0,0,.35);
+  }
+  .lead{margin:16px auto 0;text-align:center;font-size:17px;line-height:1.45;color:var(--muted);max-width:31ch}
+  .lead b{color:var(--sun);font-weight:700}
+
+  .hero-art{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:26px 0 22px;min-height:88px}
+  .hero-art img{image-rendering:pixelated;animation:hop 1s steps(2) infinite}
+  .hero-art img:nth-child(2){animation-delay:.25s}
+  .hero-art img:nth-child(3){animation-delay:.5s}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+  .legend{list-style:none;display:grid;gap:12px;margin:0 4px 26px}
+  .legend li{display:flex;gap:14px;align-items:center;font-size:15px;line-height:1.35;color:var(--muted)}
+  .legend li strong{color:var(--text);font-weight:700}
+  .legend .ico{flex:none;width:40px;height:40px;display:grid;place-items:center;background:var(--navy);}
+  .legend .ico img{image-rendering:pixelated;max-width:30px;max-height:34px}
+
+  .btn{
+    appearance:none;border:0;cursor:pointer;display:block;text-align:center;text-decoration:none;
+    font:700 22px/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;
+    color:var(--night);background:var(--sun);padding:18px 16px;margin:4px;width:calc(100% - 8px);
+    box-shadow:0 -4px 0 0 var(--sun),0 4px 0 0 var(--sun),-4px 0 0 0 var(--sun),4px 0 0 0 var(--sun),0 12px 0 0 #B8862A;
+  }
+  .btn:active{transform:translateY(6px);box-shadow:0 -4px 0 0 var(--sun),0 4px 0 0 var(--sun),-4px 0 0 0 var(--sun),4px 0 0 0 var(--sun),0 6px 0 0 #B8862A}
+  .btn.alt{background:var(--mist);box-shadow:0 -4px 0 0 var(--mist),0 4px 0 0 var(--mist),-4px 0 0 0 var(--mist),4px 0 0 0 var(--mist),0 12px 0 0 #8FA6B5}
+  .btn:focus-visible,.pad button:focus-visible{outline:4px dashed var(--sun);outline-offset:6px}
+  .push{margin-top:auto}
+
+  /* Oyun */
+  .hud{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin:4px 4px 12px}
+  .hud div{padding:8px 6px;text-align:center;font-size:12px;letter-spacing:.14em;color:var(--muted);--bc:var(--navy-2)}
+  .hud strong{display:block;font-size:24px;color:var(--sun);letter-spacing:0;margin-top:2px;line-height:1}
+  .hud .lives{color:var(--bad);letter-spacing:.08em;font-family:system-ui,sans-serif;font-size:20px}
+  .goal{display:flex;align-items:center;gap:10px;margin:2px 4px 12px;font-size:13px;color:var(--muted);letter-spacing:.08em}
+  .goal .bar{flex:1;height:10px;background:var(--navy);box-shadow:0 0 0 2px var(--navy-2)}
+  .goal .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s steps(4)}
+  .goal .bar.done i{background:var(--sun)}
+  .board{display:flex;justify-content:center}
+  canvas{display:block;touch-action:none;image-rendering:pixelated}
+  .pad{
+    display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:8px;
+    justify-content:center;margin-top:16px;touch-action:none;
+  }
+  .pad button{
+    appearance:none;border:0;cursor:pointer;background:var(--navy-2);color:var(--mist);
+    font:700 22px/1 system-ui,sans-serif;touch-action:none;
+    box-shadow:0 -3px 0 0 #2E5596,0 3px 0 0 #0A1426,-3px 0 0 0 #2E5596,3px 0 0 0 #0A1426;
+  }
+  .pad button:active,.pad button.on{background:var(--sun);color:var(--night)}
+  .pad .up{grid-column:2;grid-row:1}
+  .pad .left{grid-column:1;grid-row:2}
+  .pad .down{grid-column:2;grid-row:2}
+  .pad .right{grid-column:3;grid-row:2}
+  .tip{text-align:center;font-size:13px;color:var(--muted);margin-top:12px}
+
+  /* Bitiş */
+  .end{text-align:center}
+  .end h1{font-size:42px;margin-top:8px}
+  .scorebox{margin:22px 4px 0;padding:14px;--bc:var(--navy-2);display:flex;justify-content:space-around}
+  .scorebox div{font-size:13px;letter-spacing:.14em;color:var(--muted)}
+  .scorebox strong{display:block;font-size:30px;color:var(--sun);letter-spacing:0;margin-top:4px}
+  .coupon{margin:26px 4px 28px;padding:18px 16px 20px;--bc:var(--sun)}
+  .coupon p{font-size:15px;letter-spacing:.12em;color:var(--muted)}
+  .coupon .amount{font-size:34px;color:var(--sun);margin:6px 0 16px;letter-spacing:.02em}
+  .code{display:flex;gap:10px}
+  .code output{flex:1;display:grid;place-items:center;background:var(--night);color:var(--text);font-size:24px;letter-spacing:.14em;padding:12px 6px;user-select:all;-webkit-user-select:all}
+  .code button{appearance:none;border:0;cursor:pointer;background:var(--mist);color:var(--navy);font:700 16px/1 "Pixelify Sans",system-ui,sans-serif;padding:0 14px;min-width:104px}
+  .code button.done{background:var(--ok)}
+  .actions{display:grid;gap:22px;margin-top:26px}
+  .fineprint{margin-top:22px;font-size:13px;color:var(--muted);line-height:1.5}
+  [hidden]{display:none!important}
+
+  @media (max-width:360px){h1{font-size:36px}.pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,46px)}}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <!-- 1. Giriş -->
+  <section class="screen active" id="intro" aria-labelledby="introTitle">
+    <span class="tag px">60 SANİYE</span>
+    <h1 id="introTitle">PİN<br>CANAVARI</h1>
+    <p class="lead">Labirentteki Pin içeceklerini topla, sıcaklara yakalanma. <b id="goalText">400 puana</b> ulaş, indirimi kap!</p>
+    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+    <ul class="legend" id="legend"></ul>
+    <button class="btn push" id="startBtn" type="button">▶ OYUNA BAŞLA</button>
+  </section>
+
+  <!-- 2. Oyun -->
+  <section class="screen" id="game" aria-label="Oyun">
+    <div class="hud">
+      <div class="px">PUAN<strong id="score">0</strong></div>
+      <div class="px">SÜRE<strong id="time">60</strong></div>
+      <div class="px">CAN<strong class="lives" id="lives">♥♥♥</strong></div>
+    </div>
+    <div class="goal"><span>HEDEF</span><div class="bar" id="goalBar"><i></i></div><span id="goalNum">400</span></div>
+    <div class="board" id="board"><canvas id="cv" aria-label="Oyun alanı"></canvas></div>
+    <div class="pad" aria-label="Yön tuşları">
+      <button class="up" data-dir="up" aria-label="Yukarı">▲</button>
+      <button class="left" data-dir="left" aria-label="Sola">◀</button>
+      <button class="down" data-dir="down" aria-label="Aşağı">▼</button>
+      <button class="right" data-dir="right" aria-label="Sağa">▶</button>
+    </div>
+    <p class="tip">Tuşlara bas ya da oyun alanında parmağını kaydır.</p>
+  </section>
+
+  <!-- 3. Bitiş -->
+  <section class="screen end" id="end" aria-labelledby="endTitle">
+    <div class="hero-art" id="endArt" aria-hidden="true"></div>
+    <h1 id="endTitle">TEBRİKLER!</h1>
+    <p class="lead" id="endText"></p>
+    <div class="scorebox px">
+      <div>PUANIN<strong id="endScore">0</strong></div>
+      <div>HEDEF<strong id="endGoal">400</strong></div>
+    </div>
+    <div id="winBox">
+      <div class="coupon px">
+        <p>KAZANDIĞIN İNDİRİM</p>
+        <p class="amount" id="amount">%10 İNDİRİM</p>
+        <div class="code">
+          <output id="code" aria-label="İndirim kodu">PINOYUN10</output>
+          <button id="copyBtn" type="button">KOPYALA</button>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn" id="shopBtn" href="#">ALIŞVERİŞE BAŞLA</a>
+        <button class="btn alt" data-again type="button">TEKRAR OYNA</button>
+      </div>
+      <p class="fineprint">Kodu sepette kullanabilirsin. Kampanya koşulları için sitemizi ziyaret et.</p>
+    </div>
+    <div id="loseBox" class="actions push">
+      <button class="btn" data-again type="button">▶ TEKRAR DENE</button>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ======================================================
+   AYARLAR — kampanyaya göre buradan değiştirin
+   ====================================================== */
+const CONFIG = {
+  duration: 60,                    // oyun süresi (saniye)
+  winScore: 400,                   // indirim için gereken puan (0 = herkes kazanır)
+  lives: 3,
+  points: { drop: 10, drink: 50, clear: 100 },
+  freezeSeconds: 3,                // içecek yiyince sıcakların donma süresi
+  discountCode: "PINOYUN10",       // Geçici kod: kampanya kodu ile değiştirin
+  discountLabel: "%10 İNDİRİM",
+  shopUrl: "#",
+  products: [
+    { id:"hibiscus",     name:"Hibiscus Tea",       type:"glass", liq:"#D7263D", lab:"#F7EEF0", brand:"#FFFFFF", acc:"#D6336C", acc2:"#8E1B3F" },
+    { id:"coollime",     name:"Cool Lime",          type:"glass", liq:"#E3E7AE", lab:"#F7F7F0", brand:"#FFFFFF", acc:"#7CC242", acc2:"#3E8E2F" },
+    { id:"beyazseftali", name:"Beyaz Şeftali",      type:"can",   liq:"#ECE9E9", lab:"#ECE9E9", brand:"#E8877A", acc:"#F28A6B", acc2:"#6AA84F" },
+    { id:"orangemango",  name:"Orange Mango",       type:"pet",   liq:"#F7941D", lab:"#F6F2EC", brand:"#F7941D", acc:"#FF8A1F", acc2:"#FFC233" },
+    { id:"reyhan",       name:"Reyhan",             type:"pet",   liq:"#F06A6E", lab:"#F7F1F1", brand:"#F06A6E", acc:"#7B2D6B", acc2:"#4E1D45" },
+    { id:"stvanilla",    name:"Strawberry Vanilla", type:"pet",   liq:"#EFE9B0", lab:"#FBF8F2", brand:"#3A3A3A", acc:"#E53935", acc2:"#4CAF50" },
+    { id:"blueberry",    name:"Blueberry Açai",     type:"pet",   liq:"#7A1F2B", lab:"#F7F4F4", brand:"#7A1F2B", acc:"#3F51B5", acc2:"#4CAF50" },
+    { id:"sogukcay",     name:"Soğuk Çay Şeftali",  type:"pet",   liq:"#7B3A2E", lab:"#BFE0F0", brand:"#FFFFFF", acc:"#F6A04D", acc2:"#E2513C" }
+  ]
+};
+
+/* ======================================================
+   LABİRENT — # duvar, . damla, D içecek noktası, P canavar, E sıcaklar
+   ====================================================== */
+const MAP = [
+  "###############",
+  "#D....#.#....D#",
+  "#.##.#...#.##.#",
+  "#.#..#.#.#..#.#",
+  "#.............#",
+  "#.##.##.##.##.#",
+  "#....#...#....#",
+  "###.#..E..#.###",
+  "#...#.#E#.#...#",
+  "#.#...#E#...#.#",
+  "#.#.#.###.#.#.#",
+  "#.............#",
+  "#.##.#.#.#.##.#",
+  "#D..#..P..#..D#",
+  "#.#...###...#.#",
+  "#...#.....#...#",
+  "###############"
+];
+const COLS = MAP[0].length, ROWS = MAP.length;
+const at = (x, y) => (y < 0 || y >= ROWS || x < 0 || x >= COLS) ? "#" : MAP[y][x];
+const walkable = (x, y) => at(x, y) !== "#";
+const key = (x, y) => x + "," + y;
+const DIRS = { up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
+const DIR_LIST = Object.values(DIRS);
+const NONE = {x:0, y:0};
+let START = null; const HOMES = [];
+MAP.forEach((row, y) => [...row].forEach((c, x) => {
+  if(c === "P") START = {x, y};
+  if(c === "E") HOMES.push({x, y});
+}));
+HOMES.sort((a, b) => a.y - b.y);
+
+/* ======================================================
+   PİKSEL ÇİZİMLER
+   ====================================================== */
+function bake(rows, pal){
+  const c = document.createElement("canvas");
+  c.width = rows[0].length; c.height = rows.length;
+  const g = c.getContext("2d");
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if(pal[ch]){ g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+
+/* Pin Canavarı */
+const MONSTER_TOP = ["..h....h..", ".hbbbbbbh.", "bbbbbbbbbb", "bbwwbbwwbb", "bbwkbbwkbb", "bbbbbbbbbb"];
+const MONSTER_OPEN   = [...MONSTER_TOP, "bmmmmmmmmb", "bmtmmmmtmb", "bbmmmmmmbb", ".bb.bb.bb."];
+const MONSTER_CLOSED = [...MONSTER_TOP, "bbbbbbbbbb", "bbmmmmmmbb", "bbbbbbbbbb", ".bb.bb.bb."];
+const MONSTER_PAL = { h:"#FFC845", b:"#4FD1C5", w:"#FFFFFF", k:"#122542", m:"#122542", t:"#FFFFFF" };
+
+/* Sıcak hava */
+const HEAT_ROWS = ["..o...o...", ".oo..oo.o.", ".oooooooo.", "oyoooooyoo", "oowwoowwoo", "oowkoowkoo", "oooooooooo", "ooommmmooo", "oooooooooo", "o.oo.oo.oo"];
+const HEAT_COLORS = ["#FF5A6A", "#FF8A3D", "#FF4FA3"];
+const ICE_PAL = { o:"#8FD3E8", y:"#FFFFFF", w:"#FFFFFF", k:"#122542", m:"#FFFFFF" };
+
+/* Pin içecekleri (kart oyunundaki piksel çizimlerle aynı) */
+const SHAPES = {
+  pet: [[2,"cap"],[2,"cap"],[2,"cap"],[3,"ring"],[2,"clear"],[2,"clear"],[3,"clear"],[4,"clear"],[5,"clear"],[6,"clear"],
+        [6,"liq"],[6,"liq"],[6,"lab"],[6,"brand"],[6,"lab"],[6,"leaf"],[6,"fruit2"],[6,"fruit4"],[6,"fruit2"],[6,"lab"],
+        [6,"liq"],[6,"liq"],[6,"liq"],[6,"liq"],[5,"liq"],[6,"liq"],[6,"liq"],[6,"liq"],[5,"liq"],[4,"liq"]],
+  glass: [[4,"cap"],[4,"cap"],[4,"ring"],[4,"clear"],[5,"liq"],[6,"liq"],[6,"liq"],[6,"brandL"],[6,"brandL"],[6,"liq"],
+          [6,"lab"],[6,"leaf"],[6,"fruit2"],[6,"fruit4"],[6,"fruit4"],[6,"fruit2"],[6,"lab"],[6,"lab"],[5,"lab"]],
+  can: [[4,"metal"],[5,"metal"],[5,"lab"],[5,"brand"],[5,"brand"],[5,"lab"],[5,"leaf"],[5,"fruit2"],[5,"fruit4"],[5,"fruit4"],
+        [5,"fruit2"],[5,"lab"],[5,"name"],[5,"name"],[5,"lab"],[5,"lab"],[5,"lab"],[5,"metal"],[4,"metal"]]
+};
+function hexMix(hex, target, t){
+  const n = parseInt(hex.slice(1), 16), m = parseInt(target.slice(1), 16);
+  const c = s => ((n >> s) & 255) + ((((m >> s) & 255) - ((n >> s) & 255)) * t);
+  return "#" + [16,8,0].map(s => Math.round(c(s)).toString(16).padStart(2,"0")).join("");
+}
+function fillColor(kind, dx, p){
+  switch(kind){
+    case "cap": return "#23262E";
+    case "ring": return "#3A3F4B";
+    case "clear": return "#D6EBF2";
+    case "metal": return "#C9D2DA";
+    case "liq": return p.liq;
+    case "lab": return p.lab;
+    case "brand": return dx >= -2 && dx <= 1 ? p.brand : p.lab;
+    case "brandL": return dx >= -2 && dx <= 1 ? p.brand : p.liq;
+    case "name": return dx >= -3 && dx <= 2 ? p.brand : p.lab;
+    case "leaf": return dx === 0 ? p.acc2 : p.lab;
+    case "fruit2": return dx >= -1 && dx <= 0 ? p.acc : p.lab;
+    case "fruit4": return dx === -2 ? hexMix(p.acc, "#FFFFFF", .35) : (dx >= -1 && dx <= 1 ? p.acc : p.lab);
+  }
+}
+function bakeDrink(p){
+  const W = 16, rows = SHAPES[p.type], H = rows.length;
+  const grid = Array.from({length:H}, () => Array(W).fill(null));
+  rows.forEach(([hw, kind], r) => { for(let x = 8 - hw; x < 8 + hw; x++) grid[r][x] = fillColor(kind, x - 8, p); });
+  const filled = (x, y) => y >= 0 && y < H && x >= 0 && x < W && grid[y][x] !== null;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  for(let y = 0; y < H; y++){
+    const xs = grid[y].map((v, x) => v ? x : -1).filter(x => x >= 0);
+    if(!xs.length) continue;
+    const left = xs[0], right = xs[xs.length - 1];
+    for(const x of xs){
+      let col = grid[y][x];
+      if(!filled(x-1,y) || !filled(x+1,y) || !filled(x,y-1) || !filled(x,y+1)) col = "#122542";
+      else if(x === left + 1) col = hexMix(col, "#FFFFFF", .45);
+      else if(x === right - 1) col = hexMix(col, "#000000", .18);
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+    }
+  }
+  return c;
+}
+
+const SPR = {
+  open: bake(MONSTER_OPEN, MONSTER_PAL),
+  closed: bake(MONSTER_CLOSED, MONSTER_PAL),
+  heat: HEAT_COLORS.map(c => bake(HEAT_ROWS, { o:c, y:hexMix(c, "#FFFFFF", .5), w:"#FFFFFF", k:"#122542", m:"#3A0A12" })),
+  ice: bake(HEAT_ROWS, ICE_PAL),
+  drinks: Object.fromEntries(CONFIG.products.map(p => [p.id, bakeDrink(p)]))
+};
+function toImg(canvas, scale){
+  const img = new Image();
+  img.src = canvas.toDataURL();
+  img.width = canvas.width * scale; img.height = canvas.height * scale;
+  img.alt = "";
+  return img;
+}
+
+/* ======================================================
+   OYUN DURUMU
+   ====================================================== */
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let tile = 22, dpr = 1;
+let S = null;
+
+function makeEnt(x, y, speed){
+  return { fx:x, fy:y, tx:x, ty:y, t:0, dir:{...NONE}, next:{...NONE}, speed, face:1 };
+}
+const pos = e => ({ x: e.fx + (e.tx - e.fx) * e.t, y: e.fy + (e.ty - e.fy) * e.t });
+const canGo = (x, y, d) => (d.x || d.y) && walkable(x + d.x, y + d.y);
+const isMoving = e => e.fx !== e.tx || e.fy !== e.ty;
+
+function newGame(){
+  const dots = new Set();
+  MAP.forEach((row, y) => [...row].forEach((c, x) => { if(c === ".") dots.add(key(x, y)); }));
+  S = {
+    dots, score:0, time:CONFIG.duration, lives:CONFIG.lives,
+    elapsed:0, anim:0, invuln:0, freeze:0, countdown:2.2, running:true,
+    drinks:[], respawns:[], popups:[], endReason:"",
+    player:null, enemies:[]
+  };
+  resetActors();
+  MAP.forEach((row, y) => [...row].forEach((c, x) => { if(c === "D") S.drinks.push({ x, y, p:randomProduct() }); }));
+}
+function resetActors(){
+  S.player = makeEnt(START.x, START.y, 5);
+  S.player.isPlayer = true;
+  S.enemies = HOMES.map((h, i) => {
+    const e = makeEnt(h.x, h.y, 3.4);
+    e.dir = {...DIRS.up};
+    e.release = S.elapsed + 0.6 + i * 1.6;
+    e.smart = [0.55, 0.4, 0.25][i] ?? 0.3;   // ne kadar yüksekse o kadar ısrarla kovalar
+    e.sprite = SPR.heat[i % SPR.heat.length];
+    return e;
+  });
+}
+const randomProduct = () => CONFIG.products[Math.floor(Math.random() * CONFIG.products.length)];
+
+/* ---------- Hareket ---------- */
+function updateEnt(e, dt, choose, arrive){
+  if(e.isPlayer && isMoving(e) && (e.next.x || e.next.y) && e.next.x === -e.dir.x && e.next.y === -e.dir.y){
+    [e.fx, e.tx] = [e.tx, e.fx]; [e.fy, e.ty] = [e.ty, e.fy];
+    e.t = 1 - e.t; e.dir = {...e.next};
+  }
+  if(!isMoving(e)){
+    choose(e);
+    if(canGo(e.fx, e.fy, e.dir)){ e.tx = e.fx + e.dir.x; e.ty = e.fy + e.dir.y; e.t = 0; }
+    else return;
+  }
+  e.t += e.speed * dt;
+  while(e.t >= 1){
+    e.t -= 1; e.fx = e.tx; e.fy = e.ty;
+    if(arrive) arrive(e);
+    choose(e);
+    if(canGo(e.fx, e.fy, e.dir)){ e.tx = e.fx + e.dir.x; e.ty = e.fy + e.dir.y; }
+    else { e.t = 0; break; }
+  }
+  if(e.dir.x) e.face = e.dir.x;
+}
+function choosePlayer(e){
+  if(canGo(e.fx, e.fy, e.next)) e.dir = {...e.next};
+}
+function chooseEnemy(e){
+  if(S.elapsed < e.release){ e.dir = {...NONE}; return; }
+  const back = { x:-e.dir.x, y:-e.dir.y };
+  let opts = DIR_LIST.filter(d => canGo(e.fx, e.fy, d) && !(d.x === back.x && d.y === back.y));
+  if(!opts.length) opts = DIR_LIST.filter(d => canGo(e.fx, e.fy, d));
+  if(!opts.length){ e.dir = {...NONE}; return; }
+  const p = S.player, smart = Math.min(0.9, e.smart + S.elapsed * 0.004);
+  if(Math.random() < smart){
+    const dist = d => Math.hypot(e.fx + d.x - p.fx, e.fy + d.y - p.fy);
+    opts.sort((a, b) => dist(a) - dist(b));
+    e.dir = {...opts[0]};
+  } else {
+    e.dir = {...opts[Math.floor(Math.random() * opts.length)]};
+  }
+}
+function arrivePlayer(e){
+  const k = key(e.fx, e.fy);
+  if(S.dots.delete(k)) addScore(CONFIG.points.drop, e.fx, e.fy, false);
+  const i = S.drinks.findIndex(d => d.x === e.fx && d.y === e.fy);
+  if(i >= 0){
+    S.drinks.splice(i, 1);
+    addScore(CONFIG.points.drink, e.fx, e.fy, true);
+    S.freeze = CONFIG.freezeSeconds;
+    S.respawns.push({ t:1.5 });
+  }
+  if(S.dots.size === 0){
+    MAP.forEach((row, y) => [...row].forEach((c, x) => {
+      if(c !== "#" && c !== "E" && !(x === e.fx && y === e.fy)) S.dots.add(key(x, y));
+    }));
+    addScore(CONFIG.points.clear, e.fx, e.fy - 1, true, "TEMİZ! +");
+  }
+}
+function spawnDrink(){
+  const p = S.player, cells = [];
+  MAP.forEach((row, y) => [...row].forEach((c, x) => {
+    if(c === "#" || c === "E") return;
+    if(Math.hypot(x - p.fx, y - p.fy) < 5) return;
+    if(S.drinks.some(d => d.x === x && d.y === y)) return;
+    cells.push({x, y});
+  }));
+  if(!cells.length) return;
+  const c = cells[Math.floor(Math.random() * cells.length)];
+  S.dots.delete(key(c.x, c.y));
+  S.drinks.push({ x:c.x, y:c.y, p:randomProduct(), born:S.anim });
+}
+function addScore(n, x, y, big, prefix = "+"){
+  S.score += n;
+  if(big) S.popups.push({ x, y, text: prefix + n, t: 0 });
+}
+function hit(){
+  S.lives--;
+  if(navigator.vibrate) navigator.vibrate(120);
+  if(S.lives <= 0){ S.endReason = "caught"; return endGame(); }
+  resetActors();
+  S.invuln = 2; S.countdown = 0.8;
+}
+
+/* ---------- Döngü ---------- */
+let last = 0;
+function loop(ts){
+  if(!S || !S.running) return;
+  const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0);
+  last = ts;
+  update(dt); draw(); hud();
+  requestAnimationFrame(loop);
+}
+function update(dt){
+  S.anim += dt;
+  S.popups.forEach(p => p.t += dt);
+  S.popups = S.popups.filter(p => p.t < 0.9);
+  if(S.countdown > 0){ S.countdown -= dt; return; }
+
+  S.time -= dt;
+  if(S.time <= 0){ S.time = 0; S.endReason = "time"; return endGame(); }
+  S.elapsed += dt;
+  S.invuln = Math.max(0, S.invuln - dt);
+  S.freeze = Math.max(0, S.freeze - dt);
+
+  updateEnt(S.player, dt, choosePlayer, arrivePlayer);
+  if(S.freeze <= 0){
+    S.enemies.forEach(e => { e.speed = 3.1 + S.elapsed * 0.012; updateEnt(e, dt, chooseEnemy, null); });
+  }
+  S.respawns = S.respawns.filter(r => (r.t -= dt) > 0 || (spawnDrink(), false));
+
+  if(S.invuln <= 0 && S.freeze <= 0){
+    const pp = pos(S.player);
+    for(const e of S.enemies){
+      const ep = pos(e);
+      if(Math.hypot(pp.x - ep.x, pp.y - ep.y) < 0.62){ hit(); break; }
+    }
+  }
+}
+
+/* ---------- Çizim ---------- */
+function resize(){
+  dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+  const w = Math.min($("board").clientWidth || 343, 448);
+  tile = Math.max(14, Math.floor(w / COLS));
+  cv.style.width = tile * COLS + "px";
+  cv.style.height = tile * ROWS + "px";
+  cv.width = tile * COLS * dpr;
+  cv.height = tile * ROWS * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  if(S) draw();
+}
+function drawSprite(img, cx, cy, h, flip){
+  const w = h * img.width / img.height;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  if(flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, Math.round(-w / 2), Math.round(-h / 2), Math.round(w), Math.round(h));
+  ctx.restore();
+}
+function draw(){
+  const T = tile;
+  ctx.fillStyle = "#0C1830";
+  ctx.fillRect(0, 0, COLS * T, ROWS * T);
+
+  // Duvarlar
+  const e = Math.max(2, Math.round(T / 9));
+  for(let y = 0; y < ROWS; y++) for(let x = 0; x < COLS; x++){
+    if(at(x, y) !== "#") continue;
+    ctx.fillStyle = "#1C3560";
+    ctx.fillRect(x * T, y * T, T, T);
+    ctx.fillStyle = "#4C7BD0";
+    if(y > 0 && at(x, y - 1) !== "#") ctx.fillRect(x * T, y * T, T, e);
+    if(y < ROWS - 1 && at(x, y + 1) !== "#") ctx.fillRect(x * T, (y + 1) * T - e, T, e);
+    if(x > 0 && at(x - 1, y) !== "#") ctx.fillRect(x * T, y * T, e, T);
+    if(x < COLS - 1 && at(x + 1, y) !== "#") ctx.fillRect((x + 1) * T - e, y * T, e, T);
+  }
+
+  // Serinlik damlaları
+  const u = Math.max(2, Math.round(T / 8));
+  ctx.fillStyle = "#8FD3E8";
+  S.dots.forEach(k => {
+    const [x, y] = k.split(",").map(Number);
+    const cx = x * T + T / 2, cy = y * T + T / 2;
+    ctx.fillRect(Math.round(cx - u / 2), Math.round(cy - u), u, u);
+    ctx.fillRect(Math.round(cx - u), Math.round(cy), u * 2, u);
+  });
+
+  // İçecekler
+  S.drinks.forEach((d, i) => {
+    const bob = Math.round(Math.sin(S.anim * 5 + i) * 1.5) * Math.max(1, T / 14);
+    const grow = d.born !== undefined ? Math.min(1, (S.anim - d.born) / 0.3) : 1;
+    drawSprite(SPR.drinks[d.p.id], d.x * T + T / 2, d.y * T + T / 2 + bob, T * 1.35 * grow, false);
+  });
+
+  // Sıcaklar
+  S.enemies.forEach(en => {
+    const p = pos(en);
+    const frozen = S.freeze > 0;
+    const blink = frozen && S.freeze < 1 && Math.floor(S.anim * 8) % 2;
+    const img = frozen && !blink ? SPR.ice : en.sprite;
+    const wob = frozen ? 0 : Math.round(Math.sin(S.anim * 10 + en.release) * 1);
+    drawSprite(img, p.x * T + T / 2, p.y * T + T / 2 + wob, T * 0.92, false);
+  });
+
+  // Canavar
+  const pl = S.player, pp = pos(pl);
+  const visible = !(S.invuln > 0 && Math.floor(S.anim * 10) % 2);
+  if(visible){
+    const chomp = isMoving(pl) && Math.floor(S.anim * 8) % 2 === 0;
+    drawSprite(chomp ? SPR.open : SPR.closed, pp.x * T + T / 2, pp.y * T + T / 2, T * 1.02, pl.face < 0);
+  }
+
+  // Puan yazıları
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.round(T * 0.7)}px "Pixelify Sans", system-ui, sans-serif`;
+  S.popups.forEach(p => {
+    const y = p.y * T + T / 2 - p.t * T * 1.2;
+    ctx.fillStyle = "#122542"; ctx.fillText(p.text, p.x * T + T / 2 + 2, y + 2);
+    ctx.fillStyle = "#FFC845"; ctx.fillText(p.text, p.x * T + T / 2, y);
+  });
+
+  // Donma ve geri sayım bildirimleri
+  if(S.freeze > 0 && S.countdown <= 0){
+    banner("SICAKLAR DONDU!", "#8FD3E8", 0.5);
+  }
+  if(S.countdown > 0){
+    ctx.fillStyle = "rgba(12,24,48,.55)";
+    ctx.fillRect(0, 0, COLS * T, ROWS * T);
+    const n = Math.ceil(S.countdown / 0.7);
+    const txt = S.lives < CONFIG.lives && S.elapsed > 0 ? "DİKKAT!" : (n > 1 ? String(n - 1) : "BAŞLA!");
+    ctx.font = `700 ${Math.round(T * 2)}px "Pixelify Sans", system-ui, sans-serif`;
+    ctx.fillStyle = "#E2513C"; ctx.fillText(txt, COLS * T / 2 + 4, ROWS * T / 2 + 4);
+    ctx.fillStyle = "#FFC845"; ctx.fillText(txt, COLS * T / 2, ROWS * T / 2);
+  }
+}
+function banner(text, color, rowFrac){
+  const T = tile, y = ROWS * T * rowFrac;
+  ctx.font = `700 ${Math.round(T * 0.8)}px "Pixelify Sans", system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + T;
+  ctx.fillStyle = "rgba(12,24,48,.8)";
+  ctx.fillRect(COLS * T / 2 - w / 2, y - T * 0.6, w, T * 1.2);
+  ctx.fillStyle = color; ctx.fillText(text, COLS * T / 2, y);
+}
+
+/* ---------- HUD ---------- */
+let hudCache = "";
+function hud(){
+  const t = Math.ceil(S.time);
+  const sig = `${S.score}|${t}|${S.lives}`;
+  if(sig === hudCache) return;
+  hudCache = sig;
+  $("score").textContent = S.score;
+  $("time").textContent = t;
+  $("lives").textContent = "♥".repeat(S.lives) + "♡".repeat(Math.max(0, CONFIG.lives - S.lives));
+  const goal = Math.max(1, CONFIG.winScore);
+  $("goalBar").firstElementChild.style.width = Math.min(100, S.score / goal * 100) + "%";
+  $("goalBar").classList.toggle("done", S.score >= CONFIG.winScore);
+}
+
+/* ---------- Kontroller ---------- */
+function steer(name){
+  if(!S || !S.running) return;
+  S.player.next = {...DIRS[name]};
+}
+const KEYS = { ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right", w:"up", s:"down", a:"left", d:"right", W:"up", S:"down", A:"left", D:"right" };
+document.addEventListener("keydown", ev => {
+  const k = KEYS[ev.key];
+  if(k && $("game").classList.contains("active")){ ev.preventDefault(); steer(k); }
+});
+document.querySelectorAll(".pad button").forEach(b => {
+  b.addEventListener("pointerdown", ev => { ev.preventDefault(); steer(b.dataset.dir); b.classList.add("on"); });
+  ["pointerup","pointerleave","pointercancel"].forEach(t => b.addEventListener(t, () => b.classList.remove("on")));
+});
+let swipe = null;
+cv.addEventListener("pointerdown", ev => { swipe = { x:ev.clientX, y:ev.clientY }; cv.setPointerCapture(ev.pointerId); });
+cv.addEventListener("pointermove", ev => {
+  if(!swipe) return;
+  const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+  swipe = { x:ev.clientX, y:ev.clientY };
+});
+["pointerup","pointercancel"].forEach(t => cv.addEventListener(t, () => swipe = null));
+
+/* ---------- Ekranlar ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  window.scrollTo(0, 0);
+}
+function startGame(){
+  newGame();
+  hudCache = "";
+  show("game");
+  resize();
+  last = 0;
+  requestAnimationFrame(loop);
+}
+function endGame(){
+  S.running = false;
+  draw();
+  setTimeout(showEnd, 700);
+}
+function showEnd(){
+  const won = S.score >= CONFIG.winScore;
+  $("endScore").textContent = S.score;
+  $("endGoal").textContent = CONFIG.winScore;
+  $("winBox").hidden = !won;
+  $("loseBox").hidden = won;
+  const art = $("endArt"); art.innerHTML = "";
+  if(won){
+    $("endTitle").textContent = "TEBRİKLER!";
+    $("endText").textContent = `${S.score} puan topladın, indirim kodun hazır!`;
+    art.append(toImg(SPR.drinks[randomProduct().id], 3), toImg(SPR.open, 7), toImg(SPR.drinks[randomProduct().id], 3));
+    $("code").textContent = CONFIG.discountCode;
+    $("amount").textContent = CONFIG.discountLabel;
+    $("shopBtn").href = CONFIG.shopUrl;
+    $("copyBtn").textContent = "KOPYALA"; $("copyBtn").classList.remove("done");
+  } else {
+    $("endTitle").textContent = S.endReason === "caught" ? "YAKALANDIN!" : "SÜRE BİTTİ!";
+    $("endText").textContent = `İndirim için ${CONFIG.winScore - S.score} puan daha lazımdı. Bir tur daha?`;
+    art.append(toImg(SPR.heat[0], 6), toImg(SPR.closed, 7), toImg(SPR.heat[1], 6));
+  }
+  show("end");
+}
+async function copyCode(){
+  const code = CONFIG.discountCode, btn = $("copyBtn");
+  try { await navigator.clipboard.writeText(code); }
+  catch(e){
+    const t = document.createElement("textarea");
+    t.value = code; t.setAttribute("readonly",""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch(_) {}
+    t.remove();
+  }
+  btn.textContent = "KOPYALANDI"; btn.classList.add("done");
+}
+
+/* ---------- Giriş ekranı ---------- */
+function buildIntro(){
+  $("goalText").textContent = `${CONFIG.winScore} puana`;
+  $("goalNum").textContent = CONFIG.winScore;
+  const pick = ["pet","glass","can"].map(t => CONFIG.products.find(p => p.type === t)).filter(Boolean);
+  $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 8), toImg(SPR.heat[0], 6));
+  const rows = [
+    [SPR.open, 3, "<strong>Sen Pin Canavarısın.</strong> Tuşlarla ya da kaydırarak yönet."],
+    [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Sıcakları ${CONFIG.freezeSeconds} saniye dondurur.`],
+    [bake(["..d..",".ddd.","ddddd",".ddd."], {d:"#8FD3E8"}), 5, `<strong>Serinlik damlası +${CONFIG.points.drop}.</strong> Hepsini topla, bonus kap.`],
+    [SPR.heat[1], 3, "<strong>Sıcaklardan kaç!</strong> Yakalanırsan bir can gider."]
+  ];
+  $("legend").innerHTML = "";
+  rows.forEach(([c, s, html]) => {
+    const li = document.createElement("li");
+    const ico = document.createElement("span"); ico.className = "ico";
+    ico.append(toImg(c, s));
+    li.append(ico);
+    li.insertAdjacentHTML("beforeend", `<span>${html}</span>`);
+    $("legend").append(li);
+  });
+}
+
+buildIntro();
+$("startBtn").addEventListener("click", startGame);
+document.querySelectorAll("[data-again]").forEach(b => b.addEventListener("click", startGame));
+$("copyBtn").addEventListener("click", copyCode);
+window.addEventListener("resize", () => { if($("game").classList.contains("active")) resize(); });
+document.addEventListener("visibilitychange", () => { last = 0; });
+</script>
+</body>
+</html>
