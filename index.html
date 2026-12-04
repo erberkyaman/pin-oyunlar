@@ -283,7 +283,7 @@
     <div class="steps">
       <div class="step"><b>1</b><strong>Çevir</strong>İki kart aç.</div>
       <div class="step"><b>2</b><strong>Eşleştir</strong>Aynı ürünleri bul.</div>
-      <div class="step"><b>3</b><strong>Kazan</strong>İndirim kodunu al.</div>
+      <div class="step"><b>3</b><strong>Kazan</strong><span id="stepWin">İndirim kodunu al.</span></div>
     </div>
     <button class="btn push" id="startBtn" type="button">Oyuna başla <span class="arrow" aria-hidden="true">→</span></button>
   </section>
@@ -304,7 +304,7 @@
     <div class="win-hero">
       <img class="win-logo" src="img/logo-white.png" alt="Pin Drinks">
       <h1 id="winTitle">Tebrikler!</h1>
-      <p>Tüm çiftleri buldun, indirimin hazır.</p>
+      <p id="winSub">Tüm çiftleri buldun, indirimin hazır.</p>
       <div class="stats">
         <span><strong id="sPairs">4/4</strong> eşleşme</span>
         <span><strong id="sMoves">0</strong> hamle</span>
@@ -339,14 +339,18 @@
 </main>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
+<script src="kodlar.js"></script>
+<script src="odul.js"></script>
 <script>
 /* ======================================================
    AYARLAR — kampanyaya göre buradan değiştirin
    ====================================================== */
 const CONFIG = {
   pairs: 4,                        // 3 => 6 kart, 4 => 8 kart
-  discountCode: "PINOYUN10",       // Geçici kod: kampanya kodu ile değiştirin
-  discountLabel: "%10",
+  // İndirim kodları ve hamleye göre kademeler kodlar.js dosyasında ("fotoKart").
+  rewardKey: "fotoKart",
+  fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
+  fallbackLabel: "%10",
   shopUrl: "#",                    // Sitenizin ürün/kampanya sayfası
   logo: "img/logo-white.png",      // Kart arkasındaki logo
   // Ürün havuzu: her oyunda buradan rastgele "pairs" kadar ürün seçilir.
@@ -379,7 +383,13 @@ function show(id){
 }
 
 /* ---------- Oyun ---------- */
-let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs, chosen = [];
+let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs, chosen = [], reward = null;
+
+// Giriş: en yüksek kademeyi göster
+(function(){
+  const t = PinOdul.tablo(CONFIG.rewardKey);
+  if(t && t.list.length > 1) $("stepWin").textContent = `Az hamle, büyük indirim: en fazla ${t.list[t.list.length - 1].oran}.`;
+})();
 
 function startGame(){
   pairs = Math.min(CONFIG.pairs, CONFIG.products.length);
@@ -458,8 +468,12 @@ function winGame(){
   $("sPairs").textContent = `${found}/${pairs}`;
   $("sMoves").textContent = moves;
   $("winLineup").innerHTML = chosen.map(p => `<img src="${p.img}" alt="">`).join("");
-  $("code").textContent = CONFIG.discountCode;
-  $("amount").textContent = CONFIG.discountLabel;
+  reward = PinOdul.sec(CONFIG.rewardKey, moves, { kod: CONFIG.fallbackCode, oran: CONFIG.fallbackLabel });
+  $("code").textContent = reward.kod;
+  $("amount").textContent = reward.oran;
+  $("winSub").textContent = reward.sonraki
+    ? `${moves} hamlede bitirdin. ${reward.sonraki.esik} hamle ve altında bitirene ${reward.sonraki.oran} indirim!`
+    : `${moves} hamlede bitirdin, en yüksek indirimi kaptın!`;
   $("shopBtn").href = CONFIG.shopUrl;
   const copy = $("copyBtn");
   copy.innerHTML = ICON_COPY + "Kopyala"; copy.classList.remove("done");
@@ -468,7 +482,7 @@ function winGame(){
 }
 
 async function copyCode(){
-  const code = CONFIG.discountCode, btn = $("copyBtn");
+  const code = reward ? reward.kod : CONFIG.fallbackCode, btn = $("copyBtn");
   try {
     await navigator.clipboard.writeText(code);
   } catch(e) {

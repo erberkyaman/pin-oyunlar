@@ -169,7 +169,7 @@
   <section class="screen active" id="intro" aria-labelledby="introTitle">
     <span class="tag px">HAFIZA OYUNU</span>
     <h1 id="introTitle">EŞLEŞTİR,<br>İNDİRİMİ KAP!</h1>
-    <p class="lead">Kartları çevir, aynı Pin ürünlerini bul. Hepsini eşleştir, indirim kodunu kap.</p>
+    <p class="lead" id="introLead">Kartları çevir, aynı Pin ürünlerini bul. Hepsini eşleştir, indirim kodunu kap.</p>
     <div class="stage" id="stage" aria-hidden="true"></div>
     <ol class="rules">
       <li><b>1</b>İki kart çevir, eşini bul.</li>
@@ -211,14 +211,18 @@
 </main>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
+<script src="kodlar.js"></script>
+<script src="odul.js"></script>
 <script>
 /* ======================================================
    AYARLAR — kampanyaya göre buradan değiştirin
    ====================================================== */
 const CONFIG = {
   pairs: 4,                        // 3 => 6 kart, 4 => 8 kart
-  discountCode: "PINOYUN10",       // Geçici kod: kampanya kodu ile değiştirin
-  discountLabel: "%10 İNDİRİM",
+  // İndirim kodları ve hamleye göre kademeler kodlar.js dosyasında ("pikselKart").
+  rewardKey: "pikselKart",
+  fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
+  fallbackLabel: "%10",
   shopUrl: "#",                    // Sitenizin ürün/kampanya sayfası
   // type: "can" (kutu), "pet" (1 L pet şişe), "glass" (cam şişe)
   // liq = içecek rengi, lab = etiket/kutu zemini, brand = logo şeridi, acc/acc2 = meyve ve yaprak
@@ -376,7 +380,13 @@ function pickProducts(n){
 const oneOfEach = () => ["can","pet","glass"].map(t => shuffle(CONFIG.products).find(p => p.type === t)).filter(Boolean);
 
 /* ---------- Oyun ---------- */
-let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs;
+let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs, reward = null;
+
+// Giriş: en yüksek kademeyi göster
+(function(){
+  const t = PinOdul.tablo(CONFIG.rewardKey);
+  if(t && t.list.length > 1) $("introLead").textContent = `Kartları çevir, aynı Pin ürünlerini bul. Ne kadar az hamle, o kadar büyük indirim: en fazla ${t.list[t.list.length - 1].oran}!`;
+})();
 
 function startGame(){
   pairs = Math.min(CONFIG.pairs, CONFIG.products.length);
@@ -443,9 +453,12 @@ function flip(card, p, i){
 }
 
 function winGame(){
-  $("winText").textContent = `Tüm çiftleri ${moves} hamlede buldun. İndirim kodun hazır!`;
-  $("code").textContent = CONFIG.discountCode;
-  $("amount").textContent = CONFIG.discountLabel;
+  reward = PinOdul.sec(CONFIG.rewardKey, moves, { kod: CONFIG.fallbackCode, oran: CONFIG.fallbackLabel });
+  $("winText").textContent = reward.sonraki
+    ? `Tüm çiftleri ${moves} hamlede buldun. ${reward.sonraki.esik} hamle ve altında bitirene ${reward.sonraki.oran} indirim!`
+    : `Tüm çiftleri ${moves} hamlede buldun. En yüksek indirimi kaptın!`;
+  $("code").textContent = reward.kod;
+  $("amount").textContent = `${reward.oran} İNDİRİM`;
   $("shopBtn").href = CONFIG.shopUrl;
   $("trophy").innerHTML = oneOfEach().map(spriteSvg).join("");
   const copy = $("copyBtn");
@@ -455,7 +468,7 @@ function winGame(){
 }
 
 async function copyCode(){
-  const code = CONFIG.discountCode, btn = $("copyBtn");
+  const code = reward ? reward.kod : CONFIG.fallbackCode, btn = $("copyBtn");
   try {
     await navigator.clipboard.writeText(code);
   } catch(e) {

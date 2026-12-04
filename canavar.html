@@ -51,6 +51,8 @@
   }
   .lead{margin:16px auto 0;text-align:center;font-size:17px;line-height:1.45;color:var(--muted);max-width:31ch}
   .lead b{color:var(--sun);font-weight:700}
+  .lead.tiers{margin-top:8px;font-size:14px;color:var(--sun)}
+  .lead.tiers:empty{display:none}
 
   .hero-art{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:26px 0 22px;min-height:88px}
   .hero-art img{image-rendering:pixelated;animation:hop 1s steps(2) infinite}
@@ -130,6 +132,7 @@
     <span class="tag px">60 SANİYE</span>
     <h1 id="introTitle">PİN<br>CANAVARI</h1>
     <p class="lead">Labirentteki Pin içeceklerini topla, sıcaklara yakalanma. <b id="goalText">400 puana</b> ulaş, indirimi kap!</p>
+    <p class="lead tiers" id="goalLead"></p>
     <div class="hero-art" id="heroArt" aria-hidden="true"></div>
     <ul class="legend" id="legend"></ul>
     <button class="btn push" id="startBtn" type="button">▶ OYUNA BAŞLA</button>
@@ -142,7 +145,7 @@
       <div class="px">SÜRE<strong id="time">60</strong></div>
       <div class="px">CAN<strong class="lives" id="lives">♥♥♥</strong></div>
     </div>
-    <div class="goal"><span>HEDEF</span><div class="bar" id="goalBar"><i></i></div><span id="goalNum">400</span></div>
+    <div class="goal"><span id="goalLabel">HEDEF</span><div class="bar" id="goalBar"><i></i></div><span id="goalNum">400</span></div>
     <div class="board" id="board"><canvas id="cv" aria-label="Oyun alanı"></canvas></div>
     <div class="pad" aria-label="Yön tuşları">
       <button class="up" data-dir="up" aria-label="Yukarı">▲</button>
@@ -183,18 +186,22 @@
   </section>
 </main>
 
+<script src="kodlar.js"></script>
+<script src="odul.js"></script>
 <script>
 /* ======================================================
    AYARLAR — kampanyaya göre buradan değiştirin
    ====================================================== */
 const CONFIG = {
   duration: 60,                    // oyun süresi (saniye)
-  winScore: 400,                   // indirim için gereken puan (0 = herkes kazanır)
+  winScore: 400,                   // Yalnızca kodlar.js yüklenemezse kullanılır; normalde en düşük kademenin puanı geçerlidir
   lives: 3,
   points: { drop: 10, drink: 50, clear: 100 },
   freezeSeconds: 3,                // içecek yiyince sıcakların donma süresi
-  discountCode: "PINOYUN10",       // Geçici kod: kampanya kodu ile değiştirin
-  discountLabel: "%10 İNDİRİM",
+  // İndirim kodları ve puana göre kademeler kodlar.js dosyasında ("canavar").
+  rewardKey: "canavar",
+  fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
+  fallbackLabel: "%10",
   shopUrl: "#",
   products: [
     { id:"hibiscus",     name:"Hibiscus Tea",       type:"glass", liq:"#D7263D", lab:"#F7EEF0", brand:"#FFFFFF", acc:"#D6336C", acc2:"#8E1B3F" },
@@ -338,6 +345,11 @@ function toImg(canvas, scale){
    OYUN DURUMU
    ====================================================== */
 const $ = id => document.getElementById(id);
+
+// İndirim kademeleri (düşükten yükseğe). En düşük kademe indirim için gereken minimum puandır.
+const TIERS = (PinOdul.tablo(CONFIG.rewardKey) || { list: [{ esik: CONFIG.winScore, oran: CONFIG.fallbackLabel }] }).list;
+CONFIG.winScore = TIERS[0].esik;
+let reward = null;
 const cv = $("cv"), ctx = cv.getContext("2d");
 let tile = 22, dpr = 1;
 let S = null;
@@ -608,7 +620,11 @@ function hud(){
   $("score").textContent = S.score;
   $("time").textContent = t;
   $("lives").textContent = "♥".repeat(S.lives) + "♡".repeat(Math.max(0, CONFIG.lives - S.lives));
-  const goal = Math.max(1, CONFIG.winScore);
+  // Hedef çubuğu bir sonraki indirim kademesini gösterir
+  const next = TIERS.find(k => S.score < k.esik) || TIERS[TIERS.length - 1];
+  const goal = Math.max(1, next.esik);
+  $("goalLabel").textContent = next.oran || "HEDEF";
+  $("goalNum").textContent = next.esik;
   $("goalBar").firstElementChild.style.width = Math.min(100, S.score / goal * 100) + "%";
   $("goalBar").classList.toggle("done", S.score >= CONFIG.winScore);
 }
@@ -665,10 +681,13 @@ function showEnd(){
   const art = $("endArt"); art.innerHTML = "";
   if(won){
     $("endTitle").textContent = "TEBRİKLER!";
-    $("endText").textContent = `${S.score} puan topladın, indirim kodun hazır!`;
+    reward = PinOdul.sec(CONFIG.rewardKey, S.score, { kod: CONFIG.fallbackCode, oran: CONFIG.fallbackLabel });
+    $("endText").textContent = reward.sonraki
+      ? `${S.score} puan topladın! ${reward.sonraki.esik} puana ulaşana ${reward.sonraki.oran} indirim.`
+      : `${S.score} puan topladın, en yüksek indirimi kaptın!`;
     art.append(toImg(SPR.drinks[randomProduct().id], 3), toImg(SPR.open, 7), toImg(SPR.drinks[randomProduct().id], 3));
-    $("code").textContent = CONFIG.discountCode;
-    $("amount").textContent = CONFIG.discountLabel;
+    $("code").textContent = reward.kod;
+    $("amount").textContent = `${reward.oran} İNDİRİM`;
     $("shopBtn").href = CONFIG.shopUrl;
     $("copyBtn").textContent = "KOPYALA"; $("copyBtn").classList.remove("done");
   } else {
@@ -679,7 +698,7 @@ function showEnd(){
   show("end");
 }
 async function copyCode(){
-  const code = CONFIG.discountCode, btn = $("copyBtn");
+  const code = reward ? reward.kod : CONFIG.fallbackCode, btn = $("copyBtn");
   try { await navigator.clipboard.writeText(code); }
   catch(e){
     const t = document.createElement("textarea");
@@ -695,6 +714,9 @@ async function copyCode(){
 function buildIntro(){
   $("goalText").textContent = `${CONFIG.winScore} puana`;
   $("goalNum").textContent = CONFIG.winScore;
+  if(TIERS.length > 1){
+    $("goalLead").textContent = "Puanın arttıkça indirimin büyür: " + TIERS.map(k => `${k.esik} puan ${k.oran}`).join(" · ");
+  }
   const pick = ["pet","glass","can"].map(t => CONFIG.products.find(p => p.type === t)).filter(Boolean);
   $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 8), toImg(SPR.heat[0], 6));
   const rows = [
