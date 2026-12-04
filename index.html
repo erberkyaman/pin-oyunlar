@@ -73,7 +73,7 @@
 
   /* ---------- Giriş ---------- */
   .lineup{
-    position:relative;height:190px;margin-top:22px;
+    position:relative;isolation:isolate;height:190px;margin-top:22px;
     display:flex;justify-content:center;align-items:flex-end;
   }
   .lineup img{
@@ -89,22 +89,52 @@
   .lineup img:nth-child(5){transform:rotate(12deg) translateY(14px);height:140px;animation-delay:.33s}
   @keyframes rise{from{opacity:0;translate:0 30px}to{opacity:1;translate:0 0}}
 
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 22px}
-  .step{
-    background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
-    padding:14px 12px;font-size:13px;line-height:1.35;color:var(--muted);
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .hero-logo{width:84px;height:auto;display:block}
+  .eyebrow{
+    background:rgba(255,184,77,.12);border:1px solid rgba(255,184,77,.35);
+    border-radius:999px;padding:6px 12px 6px 10px;font-size:12px;
   }
-  .step b{
-    display:grid;place-items:center;width:30px;height:30px;border-radius:10px;margin-bottom:8px;
-    background:var(--mist);color:var(--navy);font-size:15px;font-weight:800;
+  .eyebrow::before{width:6px;height:6px}
+  .hero p strong{color:var(--white);font-weight:600}
+  /* Ürünler bir zemin ışığının üstünde dursun, havada kalmasın */
+  .lineup::after{
+    content:"";position:absolute;left:8%;right:8%;bottom:-18px;height:40px;z-index:-1;
+    background:radial-gradient(50% 50% at 50% 50%, rgba(255,184,77,.35), transparent 70%);
   }
-  .step strong{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+
+  /* Ödül tablosu */
+  .ladder-card{
+    background:var(--white);border:1px solid var(--line);border-radius:22px;
+    padding:16px 16px 14px;margin:16px 0 20px;
+    box-shadow:0 12px 28px -22px rgba(18,37,66,.45);
+  }
+  .lc-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .lc-head h2{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .lc-head span{font-size:13px;color:var(--muted);font-weight:500}
+  .ladder{list-style:none;display:grid;gap:8px}
+  .ladder li{
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
+    padding:10px 12px 10px 14px;border-radius:14px;background:var(--bg);
+    font-size:15px;color:var(--muted);font-weight:500;
+  }
+  .ladder li b{color:var(--ink);font-weight:700}
+  .ladder li strong{
+    font-size:20px;font-weight:800;color:var(--navy);letter-spacing:-.02em;
+    min-width:62px;text-align:center;padding:4px 10px;border-radius:10px;background:var(--white);
+  }
+  .ladder li.top{background:var(--navy);color:rgba(255,255,255,.75)}
+  .ladder li.top b{color:var(--white)}
+  .ladder li.top strong{background:var(--accent);color:var(--navy)}
+  .ladder li.top .tag{
+    display:inline-block;margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--accent);
+  }
   .push{margin-top:auto}
 
   /* ---------- Oyun ---------- */
-  .topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 2px 14px}
-  .topbar h2{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1}
-  .topbar small{display:block;font-size:14px;color:var(--muted);font-weight:500;margin-bottom:6px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 16px}
+  .g-logo{width:78px;height:auto;display:block}
   .pill{
     flex:none;background:var(--white);border:1px solid var(--line);border-radius:999px;
     padding:8px 14px;font-size:14px;color:var(--muted);font-weight:500;
@@ -114,10 +144,12 @@
   .progress i{height:6px;border-radius:99px;background:var(--line);transition:background .3s}
   .progress i.on{background:var(--ok)}
 
-  .grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:10px}
+  /* Kartlar üstteki sabit alanla alttaki ödül kutusu arasında ortalanır */
+  .grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:10px;margin-top:auto}
+  .grid.c3 .card{aspect-ratio:9/16}
   .card{
     appearance:none;border:0;background:none;padding:0;cursor:pointer;
-    aspect-ratio:9/16;perspective:800px;font:inherit;color:inherit;
+    aspect-ratio:1/2;perspective:800px;font:inherit;color:inherit;
   }
   .card .inner{
     position:relative;display:block;width:100%;height:100%;
@@ -147,7 +179,7 @@
     border:1px solid var(--line);
   }
   .front img{height:76%;width:auto;max-width:92%;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(18,37,66,.22))}
-  .front small{font-size:11px;font-weight:700;line-height:1.1;text-align:center;color:var(--ink)}
+  .front small{font-size:12px;font-weight:700;line-height:1.1;text-align:center;color:var(--ink)}
   .card.matched .front{border:2px solid var(--ok)}
   .card.matched .front::after{
     content:"✓";position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;
@@ -157,7 +189,29 @@
   .card.miss .inner{animation:shake .35s}
   @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
   @keyframes shake{0%,100%{transform:rotateY(180deg) translateX(0)}25%{transform:rotateY(180deg) translateX(-5px)}75%{transform:rotateY(180deg) translateX(5px)}}
-  .hint{text-align:center;font-size:15px;color:var(--muted);margin-top:18px;min-height:22px}
+  .hint{text-align:center;font-size:15px;color:var(--muted);margin:16px 0 auto;padding-bottom:18px;min-height:40px}
+
+  /* Canlı ödül göstergesi */
+  .meter{
+    background:var(--navy);color:var(--white);border-radius:22px;padding:16px 16px 14px;
+    background:
+      radial-gradient(80% 120% at 100% 0%, rgba(255,184,77,.22), transparent 60%),
+      var(--navy);
+  }
+  .m-top{display:flex;align-items:center;justify-content:space-between}
+  .m-top span{font-size:14px;color:rgba(255,255,255,.75);font-weight:500}
+  .m-top strong{font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--accent);line-height:1}
+  .m-top strong.drop{animation:drop .5s ease-out}
+  @keyframes drop{0%{transform:scale(1.25);color:#FF8A7A}100%{transform:scale(1)}}
+  .m-steps{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:6px;margin:12px 0 10px}
+  .m-steps i{
+    font-style:normal;text-align:center;font-size:13px;font-weight:700;padding:7px 0;border-radius:10px;
+    background:rgba(255,255,255,.08);color:rgba(255,255,255,.55);transition:background .3s,color .3s;
+  }
+  .m-steps i.on{background:var(--accent);color:var(--navy)}
+  .m-steps i.lost{text-decoration:line-through;color:rgba(255,255,255,.3);background:rgba(255,255,255,.04)}
+  .m-note{font-size:13px;line-height:1.4;color:rgba(255,255,255,.75);min-height:18px}
+  .m-note b{color:var(--white)}
 
   /* ---------- Kazandın ---------- */
   .win-hero{
@@ -185,7 +239,7 @@
     padding:6px 12px;font-size:13px;color:rgba(255,255,255,.8);
   }
   .stats strong{color:var(--accent);font-weight:800}
-  .win-lineup{display:flex;justify-content:center;align-items:flex-end;height:150px;margin-top:14px}
+  .win-lineup{display:flex;justify-content:center;align-items:flex-end;height:150px;margin-top:14px;padding-bottom:22px;box-sizing:content-box}
   .win-lineup img{
     height:150px;width:auto;margin:0 -6px;transform-origin:bottom center;
     filter:drop-shadow(0 10px 12px rgba(0,0,0,.35));
@@ -242,8 +296,8 @@
   .code-label{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;text-align:center}
   .code{display:flex;gap:8px;border:2px dashed #B9C8D4;background:var(--mist);border-radius:14px;padding:6px}
   .code output{
-    flex:1;display:grid;place-items:center;font-size:22px;font-weight:800;letter-spacing:.14em;color:var(--navy);
-    user-select:all;padding:8px 4px;
+    flex:1;min-width:0;display:grid;place-items:center;font-size:22px;font-weight:800;letter-spacing:.1em;color:var(--navy);
+    user-select:all;padding:8px 4px;white-space:nowrap;overflow:hidden;
   }
   .code button{
     appearance:none;border:0;border-radius:10px;cursor:pointer;
@@ -252,6 +306,9 @@
     transition:background .2s;
   }
   .code button svg{width:16px;height:16px}
+  .code.stack{flex-direction:column}
+  .code.stack output{letter-spacing:.06em}
+  .code.stack button{padding:12px 14px}
   .code button.done{background:var(--ok)}
   .actions{display:grid;gap:12px}
   .fineprint{margin-top:14px;text-align:center;font-size:12px;color:var(--muted);line-height:1.5}
@@ -262,7 +319,8 @@
 
   @media (max-width:360px){
     h1{font-size:32px}
-    .steps{grid-template-columns:1fr}
+    .lineup{height:160px}
+    .lineup img{height:140px}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
@@ -275,28 +333,41 @@
   <!-- 1. Giriş -->
   <section class="screen active" id="intro" aria-labelledby="introTitle">
     <div class="hero">
-      <span class="eyebrow">Hafıza oyunu</span>
+      <div class="hero-top">
+        <img class="hero-logo" src="img/logo-white.png" alt="Pin Drinks">
+        <span class="eyebrow">Hafıza oyunu</span>
+      </div>
       <h1 id="introTitle">Eşleştir,<br><em>indirimi kap!</em></h1>
-      <p>Kartları çevir, aynı Pin ürünlerini bul. Hepsini eşleştirdiğinde indirim kodun hazır.</p>
+      <p>Kartları çevir, aynı Pin ürünlerini bul. <strong>Ne kadar az hamle, o kadar büyük indirim.</strong></p>
       <div class="lineup" id="lineup" aria-hidden="true"></div>
     </div>
-    <div class="steps">
-      <div class="step"><b>1</b><strong>Çevir</strong>İki kart aç.</div>
-      <div class="step"><b>2</b><strong>Eşleştir</strong>Aynı ürünleri bul.</div>
-      <div class="step"><b>3</b><strong>Kazan</strong><span id="stepWin">İndirim kodunu al.</span></div>
-    </div>
+    <section class="ladder-card" aria-labelledby="ladderTitle">
+      <div class="lc-head">
+        <h2 id="ladderTitle">Ödül tablosu</h2>
+        <span id="ladderMeta">8 kart · 4 çift</span>
+      </div>
+      <ol class="ladder" id="ladder"></ol>
+    </section>
     <button class="btn push" id="startBtn" type="button">Oyuna başla <span class="arrow" aria-hidden="true">→</span></button>
   </section>
 
   <!-- 2. Oyun -->
-  <section class="screen" id="game" aria-labelledby="gameTitle">
+  <section class="screen" id="game" aria-label="Oyun">
     <div class="topbar">
-      <div><small>Tüm çiftleri bul</small><h2 id="gameTitle">Eşini bul</h2></div>
+      <img class="g-logo" src="img/logo.png" alt="Pin Drinks">
       <div class="pill" role="status" aria-live="polite">Hamle <strong id="moves">0</strong></div>
     </div>
     <div class="progress" id="progress" aria-label="Eşleşme ilerlemesi"></div>
     <div class="grid" id="grid"></div>
     <p class="hint" id="hint" aria-live="polite">Başlamak için bir karta dokun.</p>
+    <div class="meter" id="meter" aria-live="polite">
+      <div class="m-top">
+        <span>Şu anki ödülün</span>
+        <strong id="mAmount">%20</strong>
+      </div>
+      <div class="m-steps" id="mSteps"></div>
+      <p class="m-note" id="mNote"></p>
+    </div>
   </section>
 
   <!-- 3. Kazandın -->
@@ -306,8 +377,8 @@
       <h1 id="winTitle">Tebrikler!</h1>
       <p id="winSub">Tüm çiftleri buldun, indirimin hazır.</p>
       <div class="stats">
-        <span><strong id="sPairs">4/4</strong> eşleşme</span>
         <span><strong id="sMoves">0</strong> hamle</span>
+        <span><strong id="sTier">%10</strong> kademe</span>
       </div>
       <div class="win-lineup" id="winLineup" aria-hidden="true"></div>
     </div>
@@ -385,17 +456,55 @@ function show(id){
 /* ---------- Oyun ---------- */
 let first = null, lock = false, moves = 0, found = 0, pairs = CONFIG.pairs, chosen = [], reward = null;
 
-// Giriş: en yüksek kademeyi göster
-(function(){
+// İndirim kademeleri, en iyiden en düşüğe: [{ esik: 6, oran: "%20" }, ..., { esik: null, oran: "%10" }]
+const TIERS = (() => {
   const t = PinOdul.tablo(CONFIG.rewardKey);
-  if(t && t.list.length > 1) $("stepWin").textContent = `Az hamle, büyük indirim: en fazla ${t.list[t.list.length - 1].oran}.`;
+  return t ? t.list.slice().reverse() : [{ esik: null, oran: CONFIG.fallbackLabel }];
 })();
+let tierShown = -1;
+
+function tierRange(i, minMoves){
+  const lo = i === 0 ? minMoves : TIERS[i - 1].esik + 1, hi = TIERS[i].esik;
+  if(hi == null) return `${lo}+ hamle`;
+  return lo >= hi ? `${hi} hamle` : `${lo}–${hi} hamle`;
+}
+
+// Giriş: ödül tablosu
+(function(){
+  const n = Math.min(CONFIG.pairs, CONFIG.products.length);
+  $("ladderMeta").textContent = `${n * 2} kart · ${n} çift`;
+  $("ladder").innerHTML = TIERS.map((k, i) => `
+    <li class="${i === 0 && TIERS.length > 1 ? "top" : ""}">
+      <span><b>${tierRange(i, n)}</b>${i === 0 && TIERS.length > 1 ? '<span class="tag">En iyi</span>' : ""}</span>
+      <strong>${k.oran}</strong>
+    </li>`).join("");
+})();
+
+// Oyun: canlı ödül göstergesi. "best" = kalan çiftler hatasız bulunursa toplam hamle.
+function updateMeter(){
+  const best = moves + (pairs - found);
+  const i = TIERS.findIndex(k => k.esik == null || best <= k.esik);
+  const tier = TIERS[i], next = TIERS[i + 1];
+  const amount = $("mAmount");
+  amount.textContent = tier.oran;
+  if(tierShown >= 0 && i > tierShown){ amount.classList.remove("drop"); void amount.offsetWidth; amount.classList.add("drop"); }
+  tierShown = i;
+  const steps = $("mSteps");
+  steps.style.setProperty("--n", TIERS.length);
+  steps.innerHTML = TIERS.map((k, j) => `<i class="${j === i ? "on" : j < i ? "lost" : ""}">${k.oran}</i>`).join("");
+  const slack = tier.esik == null ? null : tier.esik - best;
+  $("mNote").innerHTML =
+    found === pairs ? "Tüm çiftleri buldun!" :
+    slack == null   ? `Tüm çiftleri bul, <b>${tier.oran} indirim</b> garanti.` :
+    slack === 0     ? `Son şans! <b>Bir hata daha</b> yaparsan ödülün ${next.oran} olur.` :
+                      `<b>${slack} hata hakkın</b> var, sonrasında ödülün ${next.oran} olur.`;
+}
 
 function startGame(){
   pairs = Math.min(CONFIG.pairs, CONFIG.products.length);
   chosen = shuffle(CONFIG.products).slice(0, pairs);
   const deck = shuffle([...chosen, ...chosen]);
-  first = null; lock = false; moves = 0; found = 0;
+  first = null; lock = false; moves = 0; found = 0; tierShown = -1;
 
   const prog = $("progress");
   prog.style.setProperty("--pairs", pairs);
@@ -405,6 +514,7 @@ function startGame(){
 
   const grid = $("grid");
   grid.style.setProperty("--cols", pairs * 2 === 6 ? 3 : 4);
+  grid.classList.toggle("c3", pairs * 2 === 6);
   grid.innerHTML = "";
   deck.forEach((p, i) => {
     const btn = document.createElement("button");
@@ -427,6 +537,7 @@ function startGame(){
 function updateHud(){
   $("moves").textContent = moves;
   [...$("progress").children].forEach((el, i) => el.classList.toggle("on", i < found));
+  updateMeter();
 }
 
 function flip(card, p, i){
@@ -465,20 +576,37 @@ const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function winGame(){
-  $("sPairs").textContent = `${found}/${pairs}`;
   $("sMoves").textContent = moves;
   $("winLineup").innerHTML = chosen.map(p => `<img src="${p.img}" alt="">`).join("");
   reward = PinOdul.sec(CONFIG.rewardKey, moves, { kod: CONFIG.fallbackCode, oran: CONFIG.fallbackLabel });
+  $("sTier").textContent = reward.oran;
   $("code").textContent = reward.kod;
   $("amount").textContent = reward.oran;
   $("winSub").textContent = reward.sonraki
-    ? `${moves} hamlede bitirdin. ${reward.sonraki.esik} hamle ve altında bitirene ${reward.sonraki.oran} indirim!`
-    : `${moves} hamlede bitirdin, en yüksek indirimi kaptın!`;
+    ? `Tüm çiftleri buldun! ${reward.sonraki.esik} hamle ve altında bitirirsen ${reward.sonraki.oran} indirim seni bekliyor.`
+    : "Kusursuz oyun! En yüksek indirimi kaptın.";
+  $("againBtn").textContent = reward.sonraki ? `Tekrar dene, ${reward.sonraki.oran} indirimi kap` : "Tekrar oyna";
   $("shopBtn").href = CONFIG.shopUrl;
   const copy = $("copyBtn");
   copy.innerHTML = ICON_COPY + "Kopyala"; copy.classList.remove("done");
   show("win");
+  fitCode();
   confetti();
+}
+
+// Uzun kodlar tek satıra sığsın: taşarsa yazıyı küçült
+function fitCode(){
+  const el = $("code"), box = el.parentElement;
+  box.classList.remove("stack");
+  let size = 22;
+  el.style.fontSize = size + "px";
+  while(el.scrollWidth > el.clientWidth && size > 16){ size--; el.style.fontSize = size + "px"; }
+  // Hâlâ sığmıyorsa kopyala butonunu alta al, kod tam genişlikte görünsün
+  if(el.scrollWidth > el.clientWidth){
+    box.classList.add("stack");
+    size = 22; el.style.fontSize = size + "px";
+    while(el.scrollWidth > el.clientWidth && size > 12){ size--; el.style.fontSize = size + "px"; }
+  }
 }
 
 async function copyCode(){

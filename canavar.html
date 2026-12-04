@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pin Canavarı</title>
+<title>Şekerden Kaç! · Pin Drinks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -74,7 +74,7 @@
   }
   .btn:active{transform:translateY(6px);box-shadow:0 -4px 0 0 var(--sun),0 4px 0 0 var(--sun),-4px 0 0 0 var(--sun),4px 0 0 0 var(--sun),0 6px 0 0 #B8862A}
   .btn.alt{background:var(--mist);box-shadow:0 -4px 0 0 var(--mist),0 4px 0 0 var(--mist),-4px 0 0 0 var(--mist),4px 0 0 0 var(--mist),0 12px 0 0 #8FA6B5}
-  .btn:focus-visible,.pad button:focus-visible{outline:4px dashed var(--sun);outline-offset:6px}
+  .btn:focus-visible{outline:4px dashed var(--sun);outline-offset:6px}
   .push{margin-top:auto}
 
   /* Oyun */
@@ -88,21 +88,21 @@
   .goal .bar.done i{background:var(--sun)}
   .board{display:flex;justify-content:center}
   canvas{display:block;touch-action:none;image-rendering:pixelated}
-  .pad{
-    display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:8px;
-    justify-content:center;margin-top:16px;touch-action:none;
-  }
-  .pad button{
-    appearance:none;border:0;cursor:pointer;background:var(--navy-2);color:var(--mist);
-    font:700 22px/1 system-ui,sans-serif;touch-action:none;
-    box-shadow:0 -3px 0 0 #2E5596,0 3px 0 0 #0A1426,-3px 0 0 0 #2E5596,3px 0 0 0 #0A1426;
-  }
-  .pad button:active,.pad button.on{background:var(--sun);color:var(--night)}
-  .pad .up{grid-column:2;grid-row:1}
-  .pad .left{grid-column:1;grid-row:2}
-  .pad .down{grid-column:2;grid-row:2}
-  .pad .right{grid-column:3;grid-row:2}
-  .tip{text-align:center;font-size:13px;color:var(--muted);margin-top:12px}
+  /* Oyun ekranının tamamı kaydırma alanı: sayfa kaymasın, yenilenmesin */
+  #game{touch-action:none;overscroll-behavior:none}
+  .tip{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:14px;color:var(--muted);margin-top:16px}
+  .tip .keys{display:inline-grid;grid-template-columns:repeat(3,18px);grid-template-rows:repeat(2,18px);gap:3px}
+  .tip .keys i{display:grid;place-items:center;font:700 10px/1 system-ui,sans-serif;font-style:normal;color:var(--mist);background:var(--navy-2)}
+  /* Klavyedeki ters T düzeni: ▲ üstte ortada, ◀ ▼ ▶ altta */
+  .tip .keys i:nth-child(1){grid-column:2;grid-row:1}
+  .tip .keys i:nth-child(2){grid-column:1;grid-row:2}
+  .tip .keys i:nth-child(3){grid-column:2;grid-row:2}
+  .tip .keys i:nth-child(4){grid-column:3;grid-row:2}
+  .tip .swipe{display:inline-block;width:30px;height:18px;position:relative}
+  .tip .swipe::before{content:"";position:absolute;left:0;top:7px;width:30px;height:4px;background:var(--navy-2)}
+  .tip .swipe::after{content:"";position:absolute;top:5px;left:0;width:8px;height:8px;background:var(--sun);animation:slide 1.2s steps(5) infinite}
+  @keyframes slide{from{left:0}to{left:22px}}
+  .touch .only-desk,.desk .only-touch{display:none}
 
   /* Bitiş */
   .end{text-align:center}
@@ -121,7 +121,7 @@
   .fineprint{margin-top:22px;font-size:13px;color:var(--muted);line-height:1.5}
   [hidden]{display:none!important}
 
-  @media (max-width:360px){h1{font-size:36px}.pad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,46px)}}
+  @media (max-width:360px){h1{font-size:36px}}
 </style>
 </head>
 <body>
@@ -130,8 +130,8 @@
   <!-- 1. Giriş -->
   <section class="screen active" id="intro" aria-labelledby="introTitle">
     <span class="tag px">60 SANİYE</span>
-    <h1 id="introTitle">PİN<br>CANAVARI</h1>
-    <p class="lead">Labirentteki Pin içeceklerini topla, sıcaklara yakalanma. <b id="goalText">400 puana</b> ulaş, indirimi kap!</p>
+    <h1 id="introTitle">ŞEKERDEN<br>KAÇ!</h1>
+    <p class="lead">Labirentteki Pin içeceklerini topla, şekerlere yakalanma. <b id="goalText">400 puana</b> ulaş, indirimi kap!</p>
     <p class="lead tiers" id="goalLead"></p>
     <div class="hero-art" id="heroArt" aria-hidden="true"></div>
     <ul class="legend" id="legend"></ul>
@@ -147,13 +147,8 @@
     </div>
     <div class="goal"><span id="goalLabel">HEDEF</span><div class="bar" id="goalBar"><i></i></div><span id="goalNum">400</span></div>
     <div class="board" id="board"><canvas id="cv" aria-label="Oyun alanı"></canvas></div>
-    <div class="pad" aria-label="Yön tuşları">
-      <button class="up" data-dir="up" aria-label="Yukarı">▲</button>
-      <button class="left" data-dir="left" aria-label="Sola">◀</button>
-      <button class="down" data-dir="down" aria-label="Aşağı">▼</button>
-      <button class="right" data-dir="right" aria-label="Sağa">▶</button>
-    </div>
-    <p class="tip">Tuşlara bas ya da oyun alanında parmağını kaydır.</p>
+    <p class="tip only-touch"><span class="swipe" aria-hidden="true"></span>Yön vermek için parmağını kaydır.</p>
+    <p class="tip only-desk"><span class="keys" aria-hidden="true"><i>▲</i><i>◀</i><i>▼</i><i>▶</i></span>Yön tuşları ya da W A S D ile oyna.</p>
   </section>
 
   <!-- 3. Bitiş -->
@@ -197,7 +192,7 @@ const CONFIG = {
   winScore: 400,                   // Yalnızca kodlar.js yüklenemezse kullanılır; normalde en düşük kademenin puanı geçerlidir
   lives: 3,
   points: { drop: 10, drink: 50, clear: 100 },
-  freezeSeconds: 3,                // içecek yiyince sıcakların donma süresi
+  freezeSeconds: 3,                // içecek alınca şekerlerin eriyip durduğu süre
   // İndirim kodları ve puana göre kademeler kodlar.js dosyasında ("canavar").
   rewardKey: "canavar",
   fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
@@ -216,7 +211,7 @@ const CONFIG = {
 };
 
 /* ======================================================
-   LABİRENT — # duvar, . damla, D içecek noktası, P canavar, E sıcaklar
+   LABİRENT — # duvar, . damla, D içecek noktası, P Pin Kutu, E küp şekerler
    ====================================================== */
 const MAP = [
   "###############",
@@ -261,17 +256,52 @@ function bake(rows, pal){
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if(pal[ch]){ g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
   return c;
 }
+// Çevresine 1 piksel koyu kontur ekleyerek pişirir (lacivert zeminde silüet net okunsun)
+function bakeOutlined(rows, pal, outline = "#08101F"){
+  const h = rows.length, w = Math.max(...rows.map(r => r.length));
+  const on = (x, y) => y >= 0 && y < h && x >= 0 && x < rows[y].length && !!pal[rows[y][x]];
+  const c = document.createElement("canvas");
+  c.width = w + 2; c.height = h + 2;
+  const g = c.getContext("2d");
+  for(let y = -1; y <= h; y++) for(let x = -1; x <= w; x++){
+    if(on(x, y)) continue;
+    if(on(x-1, y) || on(x+1, y) || on(x, y-1) || on(x, y+1)){ g.fillStyle = outline; g.fillRect(x + 1, y + 1, 1, 1); }
+  }
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if(pal[ch]){ g.fillStyle = pal[ch]; g.fillRect(x + 1, y + 1, 1, 1); } }));
+  return c;
+}
 
-/* Pin Canavarı */
-const MONSTER_TOP = ["..h....h..", ".hbbbbbbh.", "bbbbbbbbbb", "bbwwbbwwbb", "bbwkbbwkbb", "bbbbbbbbbb"];
-const MONSTER_OPEN   = [...MONSTER_TOP, "bmmmmmmmmb", "bmtmmmmtmb", "bbmmmmmmbb", ".bb.bb.bb."];
-const MONSTER_CLOSED = [...MONSTER_TOP, "bbbbbbbbbb", "bbmmmmmmbb", "bbbbbbbbbb", ".bb.bb.bb."];
-const MONSTER_PAL = { h:"#FFC845", b:"#4FD1C5", w:"#FFFFFF", k:"#122542", m:"#122542", t:"#FFFFFF" };
+/* Pin Kutu — oyuncu. Lacivert şeritte elle çizilmiş PIN yazısı. */
+const PX_LETTERS = { P:["111","101","111","100","100"], I:["1","1","1","1","1"], N:["1001","1101","1011","1001","1001"] };
+// Ambalaj kutuyu baştan sona sarar: şerit tam genişlikte. Kenarlar lacivertin açık tonları (L parlak, D yumuşak):
+// silindir hissi verir ve şerit koyu zeminde kaybolmaz.
+const KUTU_BAND = [".LnnnnnnnnnnnnD."];
+for(let r = 0; r < 5; r++){
+  const t = (PX_LETTERS.P[r] + "0" + PX_LETTERS.I[r] + "0" + PX_LETTERS.N[r]).replace(/1/g, "w").replace(/0/g, "n");
+  KUTU_BAND.push(".Ln" + t + "nD.");
+}
+KUTU_BAND.push(".LnnnnnnnnnnnnD.");
+const KUTU_TOP = [".......tt.......", "..ssssssssssss..", ".ssssssssssssss.", ".hbbbbbbbbbbbbb.",
+                  ".hbbbbbbkkbbkkb.", ".hbbbbbbkebbkeb.", ".hbbbbbbbbbbbbb."];
+const KUTU_BOT = [".ssssssssssssss.", "..ssssssssssss.."];
+const KUTU_OPEN   = [...KUTU_TOP, ".hbbbbbbbbmmmmmm", ".hbbbbbbbmrrr...", ".hbbbbbbbbmmmmmm", ...KUTU_BAND, ...KUTU_BOT];
+const KUTU_CLOSED = [...KUTU_TOP, ".hbbbbbbbbbbbbb.", ".hbbbbbbbbmmmmb.", ".hbbbbbbbbbbbbb.", ...KUTU_BAND, ...KUTU_BOT];
+// Sola bakan hâli: yüz ve ağız aynalanır, PIN yazısı düz kalır (aynalanırsa "NIP" okunurdu)
+const mirrorKutu = rows => rows.map(r => KUTU_BAND.includes(r) ? r : [...r].reverse().join(""));
+const KUTU_PAL = { t:"#9FB3C8", s:"#C9D3DC", b:"#EAF4F6", h:"#FFFFFF", k:"#122542", e:"#FFFFFF", m:"#122542", r:"#FF7A8A", n:"#122542", L:"#3A62A3", D:"#1F3A6A", w:"#FFFFFF" };
 
-/* Sıcak hava */
-const HEAT_ROWS = ["..o...o...", ".oo..oo.o.", ".oooooooo.", "oyoooooyoo", "oowwoowwoo", "oowkoowkoo", "oooooooooo", "ooommmmooo", "oooooooooo", "o.oo.oo.oo"];
-const HEAT_COLORS = ["#FF5A6A", "#FF8A3D", "#FF4FA3"];
-const ICE_PAL = { o:"#8FD3E8", y:"#FFFFFF", w:"#FFFFFF", k:"#122542", m:"#FFFFFF" };
+/* Küp şekerler — düşmanlar */
+const KUP_ROWS = ["..TTTTTTTT..", ".TTcTTTTcTT.", "FFFFFFFFFFSS", "FkFFFFFFkFSS", "FFkFFFFkFFSS", "FkkFFFFkkFSS",
+                  "FFFFcFFFFFSS", "FFFmmmmmFFSS", "FFmwmwmwmFSS", "FFFFFFFFcFSS", "FcFFFFFFFFSS", ".FFFFFFFFFS."];
+const KUP_PALS = [
+  { T:"#F4F7FA", F:"#FFFFFF", S:"#BFC9D6", c:"#D6DEE8", k:"#122542", m:"#122542", w:"#FFFFFF" },  // beyaz küp
+  { T:"#E2A86A", F:"#C9874A", S:"#8E5A2B", c:"#EBC08C", k:"#2B1606", m:"#2B1606", w:"#FFF1DE" },  // esmer küp
+  { T:"#FFB8D2", F:"#FF8FB8", S:"#D65E91", c:"#FFD3E3", k:"#4B1528", m:"#4B1528", w:"#FFFFFF" }   // pembe şekerleme
+];
+/* Pin içilince: eriyen küp */
+const ERI_ROWS = ["............", "............", "..TTTTTTTT..", ".FFFFFFFFFS.", ".FkkFFFkkFS.", ".FwkFFFwkFS.",
+                  ".FFFFFFFFFS.", ".FFmFmFmFFS.", ".FmFmFmFmFS.", ".dFFdFFFdFS.", "dddddddddddd", ".dddddddddd."];
+const ERI_PAL = { T:"#F2F8FC", F:"#DDEBF5", S:"#A9C3D6", d:"#8FD3E8", k:"#3A5A7A", m:"#3A5A7A", w:"#FFFFFF" };
 
 /* Pin içecekleri (kart oyunundaki piksel çizimlerle aynı) */
 const SHAPES = {
@@ -327,10 +357,12 @@ function bakeDrink(p){
 }
 
 const SPR = {
-  open: bake(MONSTER_OPEN, MONSTER_PAL),
-  closed: bake(MONSTER_CLOSED, MONSTER_PAL),
-  heat: HEAT_COLORS.map(c => bake(HEAT_ROWS, { o:c, y:hexMix(c, "#FFFFFF", .5), w:"#FFFFFF", k:"#122542", m:"#3A0A12" })),
-  ice: bake(HEAT_ROWS, ICE_PAL),
+  open: bakeOutlined(KUTU_OPEN, KUTU_PAL),
+  closed: bakeOutlined(KUTU_CLOSED, KUTU_PAL),
+  openL: bakeOutlined(mirrorKutu(KUTU_OPEN), KUTU_PAL),
+  closedL: bakeOutlined(mirrorKutu(KUTU_CLOSED), KUTU_PAL),
+  sugar: KUP_PALS.map(p => bakeOutlined(KUP_ROWS, p)),
+  melt: bakeOutlined(ERI_ROWS, ERI_PAL),
   drinks: Object.fromEntries(CONFIG.products.map(p => [p.id, bakeDrink(p)]))
 };
 function toImg(canvas, scale){
@@ -381,7 +413,7 @@ function resetActors(){
     e.dir = {...DIRS.up};
     e.release = S.elapsed + 0.6 + i * 1.6;
     e.smart = [0.55, 0.4, 0.25][i] ?? 0.3;   // ne kadar yüksekse o kadar ısrarla kovalar
-    e.sprite = SPR.heat[i % SPR.heat.length];
+    e.sprite = SPR.sugar[i % SPR.sugar.length];
     return e;
   });
 }
@@ -560,22 +592,24 @@ function draw(){
     drawSprite(SPR.drinks[d.p.id], d.x * T + T / 2, d.y * T + T / 2 + bob, T * 1.35 * grow, false);
   });
 
-  // Sıcaklar
+  // Küp şekerler
   S.enemies.forEach(en => {
     const p = pos(en);
     const frozen = S.freeze > 0;
     const blink = frozen && S.freeze < 1 && Math.floor(S.anim * 8) % 2;
-    const img = frozen && !blink ? SPR.ice : en.sprite;
+    const img = frozen && !blink ? SPR.melt : en.sprite;
     const wob = frozen ? 0 : Math.round(Math.sin(S.anim * 10 + en.release) * 1);
-    drawSprite(img, p.x * T + T / 2, p.y * T + T / 2 + wob, T * 0.92, false);
+    drawSprite(img, p.x * T + T / 2, p.y * T + T / 2 + wob, T * 1.0, false);
   });
 
-  // Canavar
+  // Pin Kutu (1,35 kare: PIN yazısı telefonda da seçilsin)
   const pl = S.player, pp = pos(pl);
   const visible = !(S.invuln > 0 && Math.floor(S.anim * 10) % 2);
   if(visible){
     const chomp = isMoving(pl) && Math.floor(S.anim * 8) % 2 === 0;
-    drawSprite(chomp ? SPR.open : SPR.closed, pp.x * T + T / 2, pp.y * T + T / 2, T * 1.02, pl.face < 0);
+    const left = pl.face < 0;
+    const img = chomp ? (left ? SPR.openL : SPR.open) : (left ? SPR.closedL : SPR.closed);
+    drawSprite(img, pp.x * T + T / 2, pp.y * T + T / 2, T * 1.35, false);
   }
 
   // Puan yazıları
@@ -589,7 +623,7 @@ function draw(){
 
   // Donma ve geri sayım bildirimleri
   if(S.freeze > 0 && S.countdown <= 0){
-    banner("SICAKLAR DONDU!", "#8FD3E8", 0.5);
+    banner("ŞEKERLER ERİDİ!", "#8FD3E8", 0.5);
   }
   if(S.countdown > 0){
     ctx.fillStyle = "rgba(12,24,48,.55)";
@@ -639,20 +673,28 @@ document.addEventListener("keydown", ev => {
   const k = KEYS[ev.key];
   if(k && $("game").classList.contains("active")){ ev.preventDefault(); steer(k); }
 });
-document.querySelectorAll(".pad button").forEach(b => {
-  b.addEventListener("pointerdown", ev => { ev.preventDefault(); steer(b.dataset.dir); b.classList.add("on"); });
-  ["pointerup","pointerleave","pointercancel"].forEach(t => b.addEventListener(t, () => b.classList.remove("on")));
-});
+// Kaydırma: oyun ekranının tamamında çalışır (yalnızca labirentin üstünde değil).
+// Parmak kaldırılmadan art arda birkaç yön verilebilir.
+const gameEl = $("game");
 let swipe = null;
-cv.addEventListener("pointerdown", ev => { swipe = { x:ev.clientX, y:ev.clientY }; cv.setPointerCapture(ev.pointerId); });
-cv.addEventListener("pointermove", ev => {
-  if(!swipe) return;
+gameEl.addEventListener("pointerdown", ev => {
+  swipe = { x:ev.clientX, y:ev.clientY, id:ev.pointerId };
+  try { gameEl.setPointerCapture(ev.pointerId); } catch(e) {}
+});
+gameEl.addEventListener("pointermove", ev => {
+  if(!swipe || ev.pointerId !== swipe.id) return;
   const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
   if(Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
   steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-  swipe = { x:ev.clientX, y:ev.clientY };
+  swipe.x = ev.clientX; swipe.y = ev.clientY;
 });
-["pointerup","pointercancel"].forEach(t => cv.addEventListener(t, () => swipe = null));
+["pointerup","pointercancel"].forEach(t => gameEl.addEventListener(t, () => swipe = null));
+// iOS Safari: oyun sırasında sayfanın kaymasını engelle
+gameEl.addEventListener("touchmove", ev => ev.preventDefault(), { passive:false });
+
+// Cihaza göre ipucu: dokunmatikte kaydırma, masaüstünde klavye
+const IS_TOUCH = matchMedia("(pointer: coarse)").matches;
+document.body.classList.add(IS_TOUCH ? "touch" : "desk");
 
 /* ---------- Ekranlar ---------- */
 function show(id){
@@ -685,7 +727,7 @@ function showEnd(){
     $("endText").textContent = reward.sonraki
       ? `${S.score} puan topladın! ${reward.sonraki.esik} puana ulaşana ${reward.sonraki.oran} indirim.`
       : `${S.score} puan topladın, en yüksek indirimi kaptın!`;
-    art.append(toImg(SPR.drinks[randomProduct().id], 3), toImg(SPR.open, 7), toImg(SPR.drinks[randomProduct().id], 3));
+    art.append(toImg(SPR.drinks[randomProduct().id], 3), toImg(SPR.open, 5), toImg(SPR.drinks[randomProduct().id], 3));
     $("code").textContent = reward.kod;
     $("amount").textContent = `${reward.oran} İNDİRİM`;
     $("shopBtn").href = CONFIG.shopUrl;
@@ -693,7 +735,7 @@ function showEnd(){
   } else {
     $("endTitle").textContent = S.endReason === "caught" ? "YAKALANDIN!" : "SÜRE BİTTİ!";
     $("endText").textContent = `İndirim için ${CONFIG.winScore - S.score} puan daha lazımdı. Bir tur daha?`;
-    art.append(toImg(SPR.heat[0], 6), toImg(SPR.closed, 7), toImg(SPR.heat[1], 6));
+    art.append(toImg(SPR.sugar[0], 5), toImg(SPR.closed, 5), toImg(SPR.sugar[1], 5));
   }
   show("end");
 }
@@ -718,12 +760,12 @@ function buildIntro(){
     $("goalLead").textContent = "Puanın arttıkça indirimin büyür: " + TIERS.map(k => `${k.esik} puan ${k.oran}`).join(" · ");
   }
   const pick = ["pet","glass","can"].map(t => CONFIG.products.find(p => p.type === t)).filter(Boolean);
-  $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 8), toImg(SPR.heat[0], 6));
+  $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 5), toImg(SPR.sugar[0], 5));
   const rows = [
-    [SPR.open, 3, "<strong>Sen Pin Canavarısın.</strong> Tuşlarla ya da kaydırarak yönet."],
-    [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Sıcakları ${CONFIG.freezeSeconds} saniye dondurur.`],
+    [SPR.open, 2, `<strong>Sen Pin Kutusun.</strong> ${IS_TOUCH ? "Parmağını kaydırarak yönet." : "Yön tuşları ya da WASD ile yönet."}`],
+    [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Şekerleri ${CONFIG.freezeSeconds} saniye eritir.`],
     [bake(["..d..",".ddd.","ddddd",".ddd."], {d:"#8FD3E8"}), 5, `<strong>Serinlik damlası +${CONFIG.points.drop}.</strong> Hepsini topla, bonus kap.`],
-    [SPR.heat[1], 3, "<strong>Sıcaklardan kaç!</strong> Yakalanırsan bir can gider."]
+    [SPR.sugar[1], 2, "<strong>Şekerlerden kaç!</strong> Yakalanırsan bir can gider."]
   ];
   $("legend").innerHTML = "";
   rows.forEach(([c, s, html]) => {
