@@ -147,7 +147,7 @@
     </div>
     <div class="goal"><span id="goalLabel">HEDEF</span><div class="bar" id="goalBar"><i></i></div><span id="goalNum">400</span></div>
     <div class="board" id="board"><canvas id="cv" aria-label="Oyun alanı"></canvas></div>
-    <p class="tip only-touch"><span class="swipe" aria-hidden="true"></span>Yön vermek için parmağını kaydır.</p>
+    <p class="tip only-touch"><span class="swipe" aria-hidden="true"></span>Kaydır ya da gitmek istediğin yöne dokun.</p>
     <p class="tip only-desk"><span class="keys" aria-hidden="true"><i>▲</i><i>◀</i><i>▼</i><i>▶</i></span>Yön tuşları ya da W A S D ile oyna.</p>
   </section>
 
@@ -191,8 +191,13 @@ const CONFIG = {
   duration: 60,                    // oyun süresi (saniye)
   winScore: 400,                   // Yalnızca kodlar.js yüklenemezse kullanılır; normalde en düşük kademenin puanı geçerlidir
   lives: 3,
-  points: { drop: 10, drink: 50, clear: 100 },
+  points: { drop: 10, drink: 50, clear: 100, sugar: 100 },  // sugar: eriyen şekeri patlatma (aynı eritmede 2. şeker 200, 3. şeker 300)
   freezeSeconds: 3,                // içecek alınca şekerlerin eriyip durduğu süre
+  sugarRespawn: 4,                 // patlayan şekerin evinde yeniden çıkma süresi (saniye)
+  // Kontrol hassasiyeti
+  swipeMin: 10,                    // kaydırmanın yön sayılması için gereken mesafe (piksel)
+  turnGrace: 0.3,                  // kavşağı bu kadar (kare oranı) geçtikten sonra verilen dönüş de kabul edilir
+  tapToSteer: true,                // ekrana dokununca karakterin o tarafına yönelir
   // İndirim kodları ve puana göre kademeler kodlar.js dosyasında ("canavar").
   rewardKey: "canavar",
   fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
@@ -399,7 +404,7 @@ function newGame(){
   S = {
     dots, score:0, time:CONFIG.duration, lives:CONFIG.lives,
     elapsed:0, anim:0, invuln:0, freeze:0, countdown:2.2, running:true,
-    drinks:[], respawns:[], popups:[], endReason:"",
+    drinks:[], respawns:[], popups:[], particles:[], puddles:[], combo:0, endReason:"",
     player:null, enemies:[]
   };
   resetActors();
@@ -424,6 +429,11 @@ function updateEnt(e, dt, choose, arrive){
   if(e.isPlayer && isMoving(e) && (e.next.x || e.next.y) && e.next.x === -e.dir.x && e.next.y === -e.dir.y){
     [e.fx, e.tx] = [e.tx, e.fx]; [e.fy, e.ty] = [e.ty, e.fy];
     e.t = 1 - e.t; e.dir = {...e.next};
+  }
+  // Geç dönüş toleransı: kavşağı az geçtikten sonra verilen dik yön de kabul edilir (mobilde parmak gecikmesini telafi eder)
+  if(e.isPlayer && isMoving(e) && e.t < CONFIG.turnGrace && (e.next.x || e.next.y)
+     && e.next.x !== e.dir.x && e.next.y !== e.dir.y && canGo(e.fx, e.fy, e.next)){
+    e.dir = {...e.next}; e.tx = e.fx + e.dir.x; e.ty = e.fy + e.dir.y; e.t = 0;
   }
   if(!isMoving(e)){
     choose(e);
@@ -466,6 +476,7 @@ function arrivePlayer(e){
     S.drinks.splice(i, 1);
     addScore(CONFIG.points.drink, e.fx, e.fy, true);
     S.freeze = CONFIG.freezeSeconds;
+    S.combo = 0;
     S.respawns.push({ t:1.5 });
   }
   if(S.dots.size === 0){
@@ -492,6 +503,27 @@ function addScore(n, x, y, big, prefix = "+"){
   S.score += n;
   if(big) S.popups.push({ x, y, text: prefix + n, t: 0 });
 }
+// Eriyen şekerin üstünden geçince: patlar, şeker kristalleri saçılır, yerde eriyik kalır
+function popSugar(e){
+  const ep = pos(e);
+  e.dead = true;
+  e.respawnAt = S.elapsed + CONFIG.sugarRespawn;
+  S.combo++;
+  addScore(CONFIG.points.sugar * S.combo, Math.round(ep.x), Math.round(ep.y), true);
+  const base = KUP_PALS[S.enemies.indexOf(e) % KUP_PALS.length];
+  for(let i = 0; i < 16; i++){
+    const a = (i / 16) * Math.PI * 2 + Math.random() * 0.4, sp = 2.5 + Math.random() * 3;
+    S.particles.push({ x:ep.x, y:ep.y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 1, t:0,
+                       c: i % 3 === 0 ? "#8FD3E8" : (i % 3 === 1 ? base.F : base.T) });
+  }
+  S.puddles.push({ x:ep.x, y:ep.y, t:0 });
+  if(navigator.vibrate) navigator.vibrate(40);
+}
+function reviveSugar(e, i){
+  const h = HOMES[i];
+  Object.assign(e, { fx:h.x, fy:h.y, tx:h.x, ty:h.y, t:0, dir:{...DIRS.up}, dead:false, release:S.elapsed + 0.6 });
+}
+
 function hit(){
   S.lives--;
   if(navigator.vibrate) navigator.vibrate(120);
@@ -513,6 +545,10 @@ function update(dt){
   S.anim += dt;
   S.popups.forEach(p => p.t += dt);
   S.popups = S.popups.filter(p => p.t < 0.9);
+  S.particles.forEach(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 9 * dt; });
+  S.particles = S.particles.filter(p => p.t < 0.6);
+  S.puddles.forEach(p => p.t += dt);
+  S.puddles = S.puddles.filter(p => p.t < 1.6);
   if(S.countdown > 0){ S.countdown -= dt; return; }
 
   S.time -= dt;
@@ -522,17 +558,19 @@ function update(dt){
   S.freeze = Math.max(0, S.freeze - dt);
 
   updateEnt(S.player, dt, choosePlayer, arrivePlayer);
+  S.enemies.forEach((e, i) => { if(e.dead && S.elapsed >= e.respawnAt) reviveSugar(e, i); });
   if(S.freeze <= 0){
-    S.enemies.forEach(e => { e.speed = 3.1 + S.elapsed * 0.012; updateEnt(e, dt, chooseEnemy, null); });
+    S.enemies.forEach(e => { if(e.dead) return; e.speed = 3.1 + S.elapsed * 0.012; updateEnt(e, dt, chooseEnemy, null); });
   }
   S.respawns = S.respawns.filter(r => (r.t -= dt) > 0 || (spawnDrink(), false));
 
-  if(S.invuln <= 0 && S.freeze <= 0){
-    const pp = pos(S.player);
-    for(const e of S.enemies){
-      const ep = pos(e);
-      if(Math.hypot(pp.x - ep.x, pp.y - ep.y) < 0.62){ hit(); break; }
-    }
+  const pp = pos(S.player);
+  for(const e of S.enemies){
+    if(e.dead) continue;
+    const ep = pos(e);
+    if(Math.hypot(pp.x - ep.x, pp.y - ep.y) >= 0.62) continue;
+    if(S.freeze > 0) popSugar(e);                  // eriyen şeker: patlat
+    else if(S.invuln <= 0){ hit(); break; }        // normal şeker: can gider
   }
 }
 
@@ -592,8 +630,19 @@ function draw(){
     drawSprite(SPR.drinks[d.p.id], d.x * T + T / 2, d.y * T + T / 2 + bob, T * 1.35 * grow, false);
   });
 
+  // Patlayan şekerlerden kalan eriyik birikintisi (yavaşça kurur)
+  S.puddles.forEach(p => {
+    const a = Math.max(0, 1 - p.t / 1.6), w = T * (0.7 + Math.min(1, p.t * 4) * 0.4), px = Math.max(2, Math.round(T / 8));
+    ctx.globalAlpha = a * 0.85;
+    ctx.fillStyle = "#8FD3E8";
+    ctx.fillRect(Math.round(p.x * T + T / 2 - w / 2), Math.round(p.y * T + T * 0.62), Math.round(w), px);
+    ctx.fillRect(Math.round(p.x * T + T / 2 - w / 2 + px), Math.round(p.y * T + T * 0.62 - px), Math.round(w - px * 2), px);
+    ctx.globalAlpha = 1;
+  });
+
   // Küp şekerler
   S.enemies.forEach(en => {
+    if(en.dead) return;
     const p = pos(en);
     const frozen = S.freeze > 0;
     const blink = frozen && S.freeze < 1 && Math.floor(S.anim * 8) % 2;
@@ -612,6 +661,15 @@ function draw(){
     drawSprite(img, pp.x * T + T / 2, pp.y * T + T / 2, T * 1.35, false);
   }
 
+  // Şeker kristalleri (patlama)
+  const cs = Math.max(3, Math.round(T / 5));
+  S.particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, 1 - p.t / 0.6);
+    ctx.fillStyle = p.c;
+    ctx.fillRect(Math.round(p.x * T + T / 2 - cs / 2), Math.round(p.y * T + T / 2 - cs / 2), cs, cs);
+  });
+  ctx.globalAlpha = 1;
+
   // Puan yazıları
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.font = `700 ${Math.round(T * 0.7)}px "Pixelify Sans", system-ui, sans-serif`;
@@ -623,7 +681,7 @@ function draw(){
 
   // Donma ve geri sayım bildirimleri
   if(S.freeze > 0 && S.countdown <= 0){
-    banner("ŞEKERLER ERİDİ!", "#8FD3E8", 0.5);
+    banner(S.enemies.every(e => e.dead) ? "HEPSİ PATLADI!" : "ŞEKERLERİ PATLAT!", "#8FD3E8", 0.5);
   }
   if(S.countdown > 0){
     ctx.fillStyle = "rgba(12,24,48,.55)";
@@ -677,18 +735,28 @@ document.addEventListener("keydown", ev => {
 // Parmak kaldırılmadan art arda birkaç yön verilebilir.
 const gameEl = $("game");
 let swipe = null;
+const dirOf = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
 gameEl.addEventListener("pointerdown", ev => {
-  swipe = { x:ev.clientX, y:ev.clientY, id:ev.pointerId };
+  swipe = { x:ev.clientX, y:ev.clientY, sx:ev.clientX, sy:ev.clientY, id:ev.pointerId, moved:false, at:performance.now() };
   try { gameEl.setPointerCapture(ev.pointerId); } catch(e) {}
 });
 gameEl.addEventListener("pointermove", ev => {
   if(!swipe || ev.pointerId !== swipe.id) return;
   const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
-  if(Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-  steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-  swipe.x = ev.clientX; swipe.y = ev.clientY;
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < CONFIG.swipeMin) return;
+  steer(dirOf(dx, dy));
+  swipe.x = ev.clientX; swipe.y = ev.clientY; swipe.moved = true;
 });
-["pointerup","pointercancel"].forEach(t => gameEl.addEventListener(t, () => swipe = null));
+gameEl.addEventListener("pointerup", ev => {
+  // Kaydırmadan kısa dokunuş: karakterin hangi tarafına dokunulduysa oraya yönel
+  if(swipe && !swipe.moved && CONFIG.tapToSteer && S && S.running && performance.now() - swipe.at < 350){
+    const r = cv.getBoundingClientRect(), pp = pos(S.player);
+    const dx = ev.clientX - (r.left + (pp.x + 0.5) * tile), dy = ev.clientY - (r.top + (pp.y + 0.5) * tile);
+    if(Math.max(Math.abs(dx), Math.abs(dy)) > tile * 0.6) steer(dirOf(dx, dy));
+  }
+  swipe = null;
+});
+gameEl.addEventListener("pointercancel", () => swipe = null);
 // iOS Safari: oyun sırasında sayfanın kaymasını engelle
 gameEl.addEventListener("touchmove", ev => ev.preventDefault(), { passive:false });
 
@@ -762,8 +830,8 @@ function buildIntro(){
   const pick = ["pet","glass","can"].map(t => CONFIG.products.find(p => p.type === t)).filter(Boolean);
   $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 5), toImg(SPR.sugar[0], 5));
   const rows = [
-    [SPR.open, 2, `<strong>Sen Pin Kutusun.</strong> ${IS_TOUCH ? "Parmağını kaydırarak yönet." : "Yön tuşları ya da WASD ile yönet."}`],
-    [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Şekerleri ${CONFIG.freezeSeconds} saniye eritir.`],
+    [SPR.open, 2, `<strong>Sen Pin Kutusun.</strong> ${IS_TOUCH ? "Kaydır ya da gitmek istediğin yöne dokun." : "Yön tuşları ya da WASD ile yönet."}`],
+    [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Şekerler ${CONFIG.freezeSeconds} saniye erir, üstlerinden geç ve patlat!`],
     [bake(["..d..",".ddd.","ddddd",".ddd."], {d:"#8FD3E8"}), 5, `<strong>Serinlik damlası +${CONFIG.points.drop}.</strong> Hepsini topla, bonus kap.`],
     [SPR.sugar[1], 2, "<strong>Şekerlerden kaç!</strong> Yakalanırsan bir can gider."]
   ];
