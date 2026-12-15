@@ -88,6 +88,27 @@
   .goal .bar.done i{background:var(--sun)}
   .board{display:flex;justify-content:center}
   canvas{display:block;touch-action:none;image-rendering:pixelated}
+  /* Karakter seçimi */
+  .sel-title{font-size:32px;margin-top:2px}
+  .sel-stage{margin:20px 4px 18px;padding:14px 12px 12px;--bc:var(--navy-2);text-align:center}
+  .sel-art{display:flex;justify-content:center;align-items:flex-end;gap:18px;min-height:132px}
+  .sel-art img{image-rendering:pixelated}
+  .sel-art img:first-child{animation:hop 1s steps(2) infinite}
+  .sel-name{margin-top:10px;font-size:24px;font-weight:700;color:var(--sun);line-height:1.1}
+  .sel-note{margin-top:4px;font-size:13px;color:var(--muted)}
+  .sel-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:0 4px 22px}
+  .sel-grid button{grid-column:span 2}
+  .sel-grid button:nth-child(4){grid-column:2 / span 2}
+  .sel-grid button{
+    appearance:none;border:0;cursor:pointer;background:var(--navy);color:var(--muted);
+    font:500 12px/1.15 "Pixelify Sans",system-ui,sans-serif;padding:10px 4px 8px;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:104px;
+    box-shadow:0 0 0 3px var(--navy-2);
+  }
+  .sel-grid button img{image-rendering:pixelated;display:block}
+  .sel-grid button[aria-checked="true"]{background:var(--navy-2);color:var(--text);box-shadow:0 0 0 3px var(--sun)}
+  .sel-grid button:focus-visible{outline:3px dashed var(--sun);outline-offset:4px}
+
   /* Oyun ekranının tamamı kaydırma alanı: sayfa kaymasın, yenilenmesin */
   #game{touch-action:none;overscroll-behavior:none}
   .tip{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:14px;color:var(--muted);margin-top:16px}
@@ -136,6 +157,19 @@
     <div class="hero-art" id="heroArt" aria-hidden="true"></div>
     <ul class="legend" id="legend"></ul>
     <button class="btn push" id="startBtn" type="button">▶ OYUNA BAŞLA</button>
+  </section>
+
+  <!-- 1b. Karakter seçimi -->
+  <section class="screen" id="select" aria-labelledby="selTitle">
+    <span class="tag px">KARAKTERİNİ SEÇ</span>
+    <h1 class="sel-title" id="selTitle">HANGİ AROMA<br>SENSİN?</h1>
+    <div class="sel-stage px" aria-live="polite">
+      <div class="sel-art" id="selArt" aria-hidden="true"></div>
+      <p class="sel-name" id="selName"></p>
+      <p class="sel-note">Labirentte bu aromanın içeceklerini daha sık toplayacaksın.</p>
+    </div>
+    <div class="sel-grid" id="selGrid" role="radiogroup" aria-label="Aroma seç"></div>
+    <button class="btn push" id="playBtn" type="button">▶ OYNA</button>
   </section>
 
   <!-- 2. Oyun -->
@@ -203,17 +237,21 @@ const CONFIG = {
   fallbackCode: "PINOYUN10",       // Yalnızca kodlar.js yüklenemezse kullanılır
   fallbackLabel: "%10",
   shopUrl: "#",
+  // kutu: karakter seçiminde Pin Kutu'nun gövde rengi (b) ve ışık şeridi (h). Lacivert PIN şeridi hep aynı kalır.
   products: [
-    { id:"hibiscus",     name:"Hibiscus Tea",       type:"glass", liq:"#D7263D", lab:"#F7EEF0", brand:"#FFFFFF", acc:"#D6336C", acc2:"#8E1B3F" },
-    { id:"coollime",     name:"Cool Lime",          type:"glass", liq:"#E3E7AE", lab:"#F7F7F0", brand:"#FFFFFF", acc:"#7CC242", acc2:"#3E8E2F" },
-    { id:"beyazseftali", name:"Beyaz Şeftali",      type:"can",   liq:"#ECE9E9", lab:"#ECE9E9", brand:"#E8877A", acc:"#F28A6B", acc2:"#6AA84F" },
-    { id:"orangemango",  name:"Orange Mango",       type:"pet",   liq:"#F7941D", lab:"#F6F2EC", brand:"#F7941D", acc:"#FF8A1F", acc2:"#FFC233" },
-    { id:"reyhan",       name:"Reyhan",             type:"pet",   liq:"#F06A6E", lab:"#F7F1F1", brand:"#F06A6E", acc:"#7B2D6B", acc2:"#4E1D45" },
-    { id:"stvanilla",    name:"Strawberry Vanilla", type:"pet",   liq:"#EFE9B0", lab:"#FBF8F2", brand:"#3A3A3A", acc:"#E53935", acc2:"#4CAF50" },
-    { id:"blueberry",    name:"Blueberry Açai",     type:"pet",   liq:"#7A1F2B", lab:"#F7F4F4", brand:"#7A1F2B", acc:"#3F51B5", acc2:"#4CAF50" },
-    { id:"sogukcay",     name:"Soğuk Çay Şeftali",  type:"pet",   liq:"#7B3A2E", lab:"#BFE0F0", brand:"#FFFFFF", acc:"#F6A04D", acc2:"#E2513C" }
-  ]
+    { id:"hibiscus",     name:"Hibiscus Tea",       type:"glass", liq:"#D7263D", lab:"#F7EEF0", brand:"#FFFFFF", acc:"#D6336C", acc2:"#8E1B3F", kutu:{ b:"#C2407A", h:"#DE80AA" } },
+    { id:"coollime",     name:"Cool Lime",          type:"glass", liq:"#E3E7AE", lab:"#F7F7F0", brand:"#FFFFFF", acc:"#7CC242", acc2:"#3E8E2F", kutu:{ b:"#CFE07A", h:"#E8F2B8" } },
+    { id:"beyazseftali", name:"Beyaz Şeftali",      type:"can",   liq:"#ECE9E9", lab:"#ECE9E9", brand:"#E8877A", acc:"#F28A6B", acc2:"#6AA84F", kutu:{ b:"#F7C4AE", h:"#FDE2D6" } },
+    { id:"orangemango",  name:"Orange Mango",       type:"pet",   liq:"#F7941D", lab:"#F6F2EC", brand:"#F7941D", acc:"#FF8A1F", acc2:"#FFC233", kutu:{ b:"#FFA54A", h:"#FFCE91" } },
+    { id:"reyhan",       name:"Reyhan",             type:"pet",   liq:"#F06A6E", lab:"#F7F1F1", brand:"#F06A6E", acc:"#7B2D6B", acc2:"#4E1D45", kutu:{ b:"#F2837C", h:"#F9B7B2" } },
+    { id:"stvanilla",    name:"Strawberry Vanilla", type:"pet",   liq:"#EFE9B0", lab:"#FBF8F2", brand:"#3A3A3A", acc:"#E53935", acc2:"#4CAF50", kutu:{ b:"#F4E3A6", h:"#FBF2D2" } },
+    { id:"blueberry",    name:"Blueberry Açai",     type:"pet",   liq:"#7A1F2B", lab:"#F7F4F4", brand:"#7A1F2B", acc:"#3F51B5", acc2:"#4CAF50", kutu:{ b:"#8E7BD1", h:"#BDB1EA" } },
+    { id:"sogukcay",     name:"Soğuk Çay Şeftali",  type:"pet",   liq:"#7B3A2E", lab:"#BFE0F0", brand:"#FFFFFF", acc:"#F6A04D", acc2:"#E2513C", kutu:{ b:"#C8582E", h:"#EE9466" } }
+  ],
+  // Karakter seçiminde sunulan aromalar: sitede teneke kutu (250 ml) seçeneği olanlar
+  canFlavors: ["hibiscus", "coollime", "orangemango", "beyazseftali", "sogukcay"]
 };
+const CAN_PRODUCTS = CONFIG.canFlavors.map(id => CONFIG.products.find(p => p.id === id)).filter(Boolean);
 
 /* ======================================================
    LABİRENT — # duvar, . damla, D içecek noktası, P Pin Kutu, E küp şekerler
@@ -299,9 +337,7 @@ const KUTU_PAL = { t:"#9FB3C8", s:"#C9D3DC", b:"#EAF4F6", h:"#FFFFFF", k:"#12254
 const KUP_ROWS = ["..TTTTTTTT..", ".TTcTTTTcTT.", "FFFFFFFFFFSS", "FkFFFFFFkFSS", "FFkFFFFkFFSS", "FkkFFFFkkFSS",
                   "FFFFcFFFFFSS", "FFFmmmmmFFSS", "FFmwmwmwmFSS", "FFFFFFFFcFSS", "FcFFFFFFFFSS", ".FFFFFFFFFS."];
 const KUP_PALS = [
-  { T:"#F4F7FA", F:"#FFFFFF", S:"#BFC9D6", c:"#D6DEE8", k:"#122542", m:"#122542", w:"#FFFFFF" },  // beyaz küp
-  { T:"#E2A86A", F:"#C9874A", S:"#8E5A2B", c:"#EBC08C", k:"#2B1606", m:"#2B1606", w:"#FFF1DE" },  // esmer küp
-  { T:"#FFB8D2", F:"#FF8FB8", S:"#D65E91", c:"#FFD3E3", k:"#4B1528", m:"#4B1528", w:"#FFFFFF" }   // pembe şekerleme
+  { T:"#F4F7FA", F:"#FFFFFF", S:"#BFC9D6", c:"#D6DEE8", k:"#122542", m:"#122542", w:"#FFFFFF" }   // beyaz küp (tüm şekerler)
 ];
 /* Pin içilince: eriyen küp */
 const ERI_ROWS = ["............", "............", "..TTTTTTTT..", ".FFFFFFFFFS.", ".FkkFFFkkFS.", ".FwkFFFwkFS.",
@@ -362,10 +398,14 @@ function bakeDrink(p){
 }
 
 const SPR = {
-  open: bakeOutlined(KUTU_OPEN, KUTU_PAL),
-  closed: bakeOutlined(KUTU_CLOSED, KUTU_PAL),
-  openL: bakeOutlined(mirrorKutu(KUTU_OPEN), KUTU_PAL),
-  closedL: bakeOutlined(mirrorKutu(KUTU_CLOSED), KUTU_PAL),
+  // Her aroma için ayrı renkte Pin Kutu (ağız açık/kapalı, sağa/sola)
+  kutu: Object.fromEntries(CONFIG.products.map(p => {
+    const pal = { ...KUTU_PAL, ...(p.kutu || {}) };
+    return [p.id, {
+      open: bakeOutlined(KUTU_OPEN, pal), closed: bakeOutlined(KUTU_CLOSED, pal),
+      openL: bakeOutlined(mirrorKutu(KUTU_OPEN), pal), closedL: bakeOutlined(mirrorKutu(KUTU_CLOSED), pal)
+    }];
+  })),
   sugar: KUP_PALS.map(p => bakeOutlined(KUP_ROWS, p)),
   melt: bakeOutlined(ERI_ROWS, ERI_PAL),
   drinks: Object.fromEntries(CONFIG.products.map(p => [p.id, bakeDrink(p)]))
@@ -387,6 +427,13 @@ const $ = id => document.getElementById(id);
 const TIERS = (PinOdul.tablo(CONFIG.rewardKey) || { list: [{ esik: CONFIG.winScore, oran: CONFIG.fallbackLabel }] }).list;
 CONFIG.winScore = TIERS[0].esik;
 let reward = null;
+// Oyuncunun seçtiği aroma (karakter). Aynı cihazda bir sonraki ziyarette hatırlanır.
+let flavor = (() => {
+  let id = null;
+  try { id = localStorage.getItem("pinKutuAroma"); } catch(e) {}
+  return CAN_PRODUCTS.find(p => p.id === id) || CAN_PRODUCTS[Math.floor(Math.random() * CAN_PRODUCTS.length)];
+})();
+const myKutu = () => SPR.kutu[flavor.id];
 const cv = $("cv"), ctx = cv.getContext("2d");
 let tile = 22, dpr = 1;
 let S = null;
@@ -408,7 +455,7 @@ function newGame(){
     player:null, enemies:[]
   };
   resetActors();
-  MAP.forEach((row, y) => [...row].forEach((c, x) => { if(c === "D") S.drinks.push({ x, y, p:randomProduct() }); }));
+  MAP.forEach((row, y) => [...row].forEach((c, x) => { if(c === "D") S.drinks.push({ x, y, p:drinkProduct() }); }));
 }
 function resetActors(){
   S.player = makeEnt(START.x, START.y, 5);
@@ -423,6 +470,8 @@ function resetActors(){
   });
 }
 const randomProduct = () => CONFIG.products[Math.floor(Math.random() * CONFIG.products.length)];
+// Seçilen aroma labirentte daha sık çıkar (yaklaşık her iki içecekten biri)
+const drinkProduct = () => Math.random() < 0.45 ? flavor : randomProduct();
 
 /* ---------- Hareket ---------- */
 function updateEnt(e, dt, choose, arrive){
@@ -497,7 +546,7 @@ function spawnDrink(){
   if(!cells.length) return;
   const c = cells[Math.floor(Math.random() * cells.length)];
   S.dots.delete(key(c.x, c.y));
-  S.drinks.push({ x:c.x, y:c.y, p:randomProduct(), born:S.anim });
+  S.drinks.push({ x:c.x, y:c.y, p:drinkProduct(), born:S.anim });
 }
 function addScore(n, x, y, big, prefix = "+"){
   S.score += n;
@@ -657,7 +706,8 @@ function draw(){
   if(visible){
     const chomp = isMoving(pl) && Math.floor(S.anim * 8) % 2 === 0;
     const left = pl.face < 0;
-    const img = chomp ? (left ? SPR.openL : SPR.open) : (left ? SPR.closedL : SPR.closed);
+    const k = myKutu();
+    const img = chomp ? (left ? k.openL : k.open) : (left ? k.closedL : k.closed);
     drawSprite(img, pp.x * T + T / 2, pp.y * T + T / 2, T * 1.35, false);
   }
 
@@ -793,9 +843,9 @@ function showEnd(){
     $("endTitle").textContent = "TEBRİKLER!";
     reward = PinOdul.sec(CONFIG.rewardKey, S.score, { kod: CONFIG.fallbackCode, oran: CONFIG.fallbackLabel });
     $("endText").textContent = reward.sonraki
-      ? `${S.score} puan topladın! ${reward.sonraki.esik} puana ulaşana ${reward.sonraki.oran} indirim.`
-      : `${S.score} puan topladın, en yüksek indirimi kaptın!`;
-    art.append(toImg(SPR.drinks[randomProduct().id], 3), toImg(SPR.open, 5), toImg(SPR.drinks[randomProduct().id], 3));
+      ? `${flavor.name} ile ${S.score} puan topladın! ${reward.sonraki.esik} puana ulaşana ${reward.sonraki.oran} indirim.`
+      : `${flavor.name} ile ${S.score} puan topladın, en yüksek indirimi kaptın!`;
+    art.append(toImg(SPR.drinks[flavor.id], 3), toImg(myKutu().open, 5), toImg(SPR.drinks[flavor.id], 3));
     $("code").textContent = reward.kod;
     $("amount").textContent = `${reward.oran} İNDİRİM`;
     $("shopBtn").href = CONFIG.shopUrl;
@@ -803,7 +853,7 @@ function showEnd(){
   } else {
     $("endTitle").textContent = S.endReason === "caught" ? "YAKALANDIN!" : "SÜRE BİTTİ!";
     $("endText").textContent = `İndirim için ${CONFIG.winScore - S.score} puan daha lazımdı. Bir tur daha?`;
-    art.append(toImg(SPR.sugar[0], 5), toImg(SPR.closed, 5), toImg(SPR.sugar[1], 5));
+    art.append(toImg(SPR.sugar[0], 5), toImg(myKutu().closed, 5), toImg(SPR.sugar[0], 5));
   }
   show("end");
 }
@@ -828,12 +878,14 @@ function buildIntro(){
     $("goalLead").textContent = "Puanın arttıkça indirimin büyür: " + TIERS.map(k => `${k.esik} puan ${k.oran}`).join(" · ");
   }
   const pick = ["pet","glass","can"].map(t => CONFIG.products.find(p => p.type === t)).filter(Boolean);
-  $("heroArt").append(toImg(SPR.drinks[pick[0].id], 3), toImg(SPR.open, 5), toImg(SPR.sugar[0], 5));
+  // Giriş: farklı aromalarda iki Pin Kutu ve bir şeker → "karakter seçeceğim" hissi
+  const two = [...CAN_PRODUCTS].sort(() => Math.random() - 0.5).slice(0, 2);
+  $("heroArt").append(toImg(SPR.kutu[two[0].id].open, 4), toImg(SPR.kutu[two[1].id].open, 5), toImg(SPR.sugar[0], 5));
   const rows = [
-    [SPR.open, 2, `<strong>Sen Pin Kutusun.</strong> ${IS_TOUCH ? "Kaydır ya da gitmek istediğin yöne dokun." : "Yön tuşları ya da WASD ile yönet."}`],
+    [SPR.kutu[two[1].id].open, 2, `<strong>Aromanı seç, Pin Kutu ol.</strong> ${IS_TOUCH ? "Kaydır ya da gitmek istediğin yöne dokun." : "Yön tuşları ya da WASD ile yönet."}`],
     [SPR.drinks[pick[1].id], 1, `<strong>Pin içeceği +${CONFIG.points.drink}.</strong> Şekerler ${CONFIG.freezeSeconds} saniye erir, üstlerinden geç ve patlat!`],
     [bake(["..d..",".ddd.","ddddd",".ddd."], {d:"#8FD3E8"}), 5, `<strong>Serinlik damlası +${CONFIG.points.drop}.</strong> Hepsini topla, bonus kap.`],
-    [SPR.sugar[1], 2, "<strong>Şekerlerden kaç!</strong> Yakalanırsan bir can gider."]
+    [SPR.sugar[0], 2, "<strong>Şekerlerden kaç!</strong> Yakalanırsan bir can gider."]
   ];
   $("legend").innerHTML = "";
   rows.forEach(([c, s, html]) => {
@@ -846,9 +898,51 @@ function buildIntro(){
   });
 }
 
+/* ---------- Karakter seçimi ---------- */
+function pickFlavor(p, focus){
+  flavor = p;
+  [...$("selGrid").children].forEach(b => {
+    const on = b.dataset.id === p.id;
+    b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1;
+    if(on && focus) b.focus();
+  });
+  $("selArt").replaceChildren(toImg(myKutu().open, 6));
+  $("selName").textContent = p.name;
+  $("playBtn").textContent = `▶ ${p.name.toLocaleUpperCase("tr")} İLE OYNA`;
+}
+function buildSelect(){
+  const grid = $("selGrid");
+  CAN_PRODUCTS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "radio"); b.dataset.id = p.id;
+    b.append(toImg(SPR.kutu[p.id].closed, 3));
+    b.insertAdjacentHTML("beforeend", `<span>${p.name}</span>`);
+    b.addEventListener("click", () => pickFlavor(p));
+    grid.append(b);
+  });
+  // Ok tuşlarıyla aromalar arasında gezinme (erişilebilir radyo grubu)
+  grid.addEventListener("keydown", ev => {
+    const step = { ArrowRight:1, ArrowDown:3, ArrowLeft:-1, ArrowUp:-3 }[ev.key];
+    if(!step) return;
+    ev.preventDefault();
+    const n = CAN_PRODUCTS.length, i = CAN_PRODUCTS.indexOf(flavor);
+    pickFlavor(CAN_PRODUCTS[(i + step + n) % n], true);
+  });
+}
+function openSelect(){
+  pickFlavor(flavor);
+  show("select");
+}
+function playSelected(){
+  try { localStorage.setItem("pinKutuAroma", flavor.id); } catch(e) {}
+  startGame();
+}
+
 buildIntro();
-$("startBtn").addEventListener("click", startGame);
-document.querySelectorAll("[data-again]").forEach(b => b.addEventListener("click", startGame));
+buildSelect();
+$("startBtn").addEventListener("click", openSelect);
+$("playBtn").addEventListener("click", playSelected);
+document.querySelectorAll("[data-again]").forEach(b => b.addEventListener("click", openSelect));
 $("copyBtn").addEventListener("click", copyCode);
 window.addEventListener("resize", () => { if($("game").classList.contains("active")) resize(); });
 document.addEventListener("visibilitychange", () => { last = 0; });

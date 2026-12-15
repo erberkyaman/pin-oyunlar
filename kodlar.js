@@ -14,7 +14,7 @@
                null = sınırsız (herkese verilen taban indirim).
      4 çiftli oyunda en iyi ihtimal 4 hamledir.
 
-   Pin Canavarı (puan):
+   Şekerden Kaç! (puan):
      enAz    : bu kadar puan VE ÜSTÜ toplayana bu kademe.
                En düşük enAz değeri, indirim için gereken
                minimum puandır (altında kalan kod alamaz).
@@ -41,12 +41,12 @@ window.PIN_ODUL = {
     ]
   },
 
-  // canavar.html — Pin Canavarı
+  // canavar.html — Şekerden Kaç! (dosya adı, paylaşılan linkler bozulmasın diye aynı kaldı)
   canavar: {
     kademeler: [
-      { enAz: 800, oran: "%20", kodlar: ["CANAVAR20-ORNEK1", "CANAVAR20-ORNEK2"] },
-      { enAz: 600, oran: "%15", kodlar: ["CANAVAR15-ORNEK1", "CANAVAR15-ORNEK2"] },
-      { enAz: 400, oran: "%10", kodlar: ["CANAVAR10-ORNEK1", "CANAVAR10-ORNEK2"] }
+      { enAz: 800, oran: "%20", kodlar: ["SEKER20-ORNEK1", "SEKER20-ORNEK2"] },
+      { enAz: 600, oran: "%15", kodlar: ["SEKER15-ORNEK1", "SEKER15-ORNEK2"] },
+      { enAz: 400, oran: "%10", kodlar: ["SEKER10-ORNEK1", "SEKER10-ORNEK2"] }
     ]
   }
 };
